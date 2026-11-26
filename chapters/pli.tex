@@ -1,0 +1,433 @@
+\chapter{Programmazione lineare intera}\label{ch:pli}
+In molti problemi le variabili rappresentano quantità che non si possono dividere. Nel problema dei mattoncini (sezione~\ref{sec:lego-form}), ad esempio, $x_1$ e $x_2$ contano sedie e tavoli, e non ha senso costruire $1.5$ tavoli. La soluzione ottima $(2, 2)$ trovata nella sezione~\ref{sec:graf} è intera, ma in generale nessuno ci garantisce che lo sia. Quando le variabili devono assumere valori interi si parla di \textbf{programmazione lineare intera} (PLI).
+
+\section{Il problema di PLI}\label{sec:pli}
+\begin{definizione}[Problema di PLI]\label{def:pli}
+Un problema di \textbf{programmazione lineare intera} consiste nel trovare il minimo (o il massimo) di una funzione lineare su una regione definita da vincoli lineari e da vincoli di \textbf{interezza} sulle variabili:
+\[
+\min c^T x, \quad Ax = b, \quad x \ge 0, \quad x \in \mathbb{Z}^n \tag{PLI}
+\]
+dove $A \in \mathbb{R}^{m \times n}$, $b \in \mathbb{R}^m$ e $c \in \mathbb{R}^n$. Se solo alcune variabili devono essere intere, si parla di \textbf{programmazione lineare intera mista}.
+\end{definizione}
+
+La regione ammissibile di (PLI) è l'insieme
+\[
+X = \{x \in \mathbb{R}^n : Ax = b,\ x \ge 0,\ x \text{ intero}\}
+\]
+ovvero l'insieme dei punti a coordinate intere del poliedro definito dai vincoli lineari. Rispetto alla PL cambia molto: $X$ è un \textbf{insieme discreto} di punti, e si perde la proprietà di convessità. Il segmento che unisce due punti di $X$ passa infatti per punti a coordinate non intere, che non appartengono a $X$. Nella figura~\ref{fig:pli-arrotondamento} la regione ammissibile è fatta dai soli punti neri, e non dalla zona colorata che li contiene.
+
+Molti problemi di ottimizzazione combinatoria si formulano come problemi di PLI, come il problema del museo dell'appendice (sezione~\ref{sec:es-pli}).
+
+\begin{definizione}[Rilassamento lineare]\label{def:rilassamento}
+Dato il problema (PLI), si dice \textbf{rilassamento lineare} (o rilassamento continuo) il problema di PL che si ottiene eliminando i vincoli di interezza:
+\[
+\min c^T x, \quad Ax = b, \quad x \ge 0. \tag{RL}
+\]
+\end{definizione}
+
+La regione ammissibile del rilassamento è il poliedro $P = \{x \in \mathbb{R}^n : Ax = b,\ x \ge 0\}$, quindi la regione ammissibile di (PLI) si scrive anche $X = P \cap \mathbb{Z}^n$.
+
+\section{Relazioni tra PLI e rilassamento lineare}\label{sec:pli-rl}
+Il rilassamento lineare si risolve con il simplesso, e anche quando non dà direttamente la soluzione intera fornisce informazioni utili sul problema di partenza. Indichiamo con $x^*_{RL}$ e $x^*_{PLI}$ le soluzioni ottime di (RL) e di (PLI):
+\begin{itemize}
+    \item \textbf{Inclusione}: la regione ammissibile di (PLI) è contenuta in quella di (RL), ovvero $X \subseteq P$.
+    \item \textbf{Inammissibilità}: se (RL) è inammissibile, ovvero $P = \emptyset$, allora anche (PLI) lo è, perché $X \subseteq P$.
+    \item \textbf{Lower bound}: il valore ottimo di (RL) è minore o uguale di quello di (PLI), ovvero $c^T x^*_{RL} \le c^T x^*_{PLI}$. Minimizzare su un insieme più grande non può infatti dare un valore più alto. Il valore ottimo del rilassamento è quindi un \textbf{lower bound} (valutazione inferiore) per il valore ottimo di (PLI).
+\end{itemize}
+Per un problema di massimo vale il contrario: il valore ottimo del rilassamento è un \textbf{upper bound} (valutazione superiore) per quello del problema intero.
+
+\begin{lemma}[Ottimo intero del rilassamento]\label{lem:rl-intero}
+Se la soluzione ottima $x^*_{RL}$ del rilassamento lineare è intera, allora è soluzione ottima anche di (PLI).
+\end{lemma}
+
+\paragraph{Dimostrazione.}
+Se $x^*_{RL}$ è intera, appartiene a $X$, quindi è ammissibile per (PLI) e $c^T x^*_{PLI} \le c^T x^*_{RL}$. Per il lower bound vale anche la disuguaglianza opposta, quindi i due valori coincidono e $x^*_{RL}$ è ottima per (PLI).
+
+\section{Approssimare la soluzione del rilassamento}\label{sec:pli-arrotondamento}
+Quando la soluzione del rilassamento non è intera, l'idea più naturale è approssimarne le componenti per eccesso o per difetto, e l'intuizione non sarebbe nemmeno totalmente sbagliata.
+
+\paragraph{Esempio.}
+Consideriamo il problema
+\[
+\begin{aligned}
+&\max\, (2x_1 + x_2) \\
+&5.5x_1 + 4.5x_2 \le 24.75 \\
+&x_1 \le 2.7 \\
+&x_1,\, x_2 \ge 0 \text{ interi.}
+\end{aligned}
+\]
+Il rilassamento ha soluzione ottima $x^*_{RL} = (2.7, 2.2)$, con valore $7.6$: è il vertice in cui si incontrano le rette $x_1 = 2.7$ e $5.5x_1 + 4.5x_2 = 24.75$ (figura~\ref{fig:pli-arrotondamento}, a sinistra). Approssimando le due componenti per difetto o per eccesso si ottengono i punti $(2, 2)$, $(2, 3)$, $(3, 2)$ e $(3, 3)$. Gli ultimi due non sono ammissibili, perché violano il vincolo $x_1 \le 2.7$. Tra i primi due il migliore è $(2, 3)$, con valore $7$, che è proprio la soluzione ottima intera.
+
+Lo si verifica scorrendo i valori possibili di $x_1$. Con $x_1 = 2$ il primo vincolo dà $4.5x_2 \le 13.75$, quindi al più $x_2 = 3$ e il valore $7$. Con $x_1 = 1$ si arriva al più a $x_2 = 4$, con valore $6$, e con $x_1 = 0$ a $x_2 = 5$, con valore $5$. Notiamo che $7 \le 7.6$: il problema è di massimo, e il rilassamento dà appunto un upper bound.
+
+\paragraph{Esempio.}
+Consideriamo ora il problema
+\[
+\begin{aligned}
+&\min\, ({-x_1} - x_2) \\
+&2x_1 - x_2 \le 2 \\
+&3x_1 - 4x_2 \ge 0 \\
+&x_1,\, x_2 \ge 0 \text{ interi.}
+\end{aligned}
+\]
+Il rilassamento ha soluzione ottima $x^*_{RL} = (\frac85, \frac65)$, l'intersezione delle rette $2x_1 - x_2 = 2$ e $3x_1 - 4x_2 = 0$, con valore $-\frac{14}{5}$. Gli arrotondamenti sono $(1, 1)$, $(1, 2)$, $(2, 1)$ e $(2, 2)$, e nessuno è ammissibile: $(2, 1)$ viola il primo vincolo, gli altri tre il secondo.
+
+I punti interi ammissibili sono in realtà solo due. I due vincoli insieme danno $2x_1 - 2 \le x_2 \le \frac34 x_1$, che richiede $x_1 \le \frac85$. Con $x_1 = 0$ resta solo $x_2 = 0$, e con $x_1 = 1$ si ha $0 \le x_2 \le \frac34$, quindi ancora $x_2 = 0$. La soluzione ottima intera è quindi $x^*_{PLI} = (1, 0)$, con valore $-1$ (figura~\ref{fig:pli-arrotondamento}, a destra).
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[b]{0.52\textwidth}
+\centering
+\begin{tikzpicture}[xscale=0.85, yscale=0.55, >=Stealth,
+  % i punti sono nodi, così non vengono deformati dalle scale diverse sui due assi
+  punto/.style={circle, fill, inner sep=0pt, minimum size=3.2pt}]
+  % poliedro del rilassamento
+  \fill[Accent!12] (0,0) -- (2.7,0) -- (2.7,2.2) -- (0,5.5) -- cycle;
+  % assi
+  \draw[->] (-0.3,0) -- (5,0) node[right] {$x_1$};
+  \draw[->] (0,-0.4) -- (0,6.4) node[above] {$x_2$};
+  \foreach \t in {1,...,4} \draw (\t,0.09) -- (\t,-0.09) node[below, font=\scriptsize] {$\t$};
+  \foreach \t in {1,...,6} \draw (0.06,\t) -- (-0.06,\t) node[left, font=\scriptsize] {$\t$};
+  % vincoli
+  \draw[blue!65!black, very thick] (-0.2,5.744) -- (4.7,-0.244);
+  \draw[orange!85!black, very thick] (2.7,-0.4) -- (2.7,6);
+  % involucro convesso dei punti interi
+  \draw[Accent, thick, densely dashed] (0,0) -- (2,0) -- (2,3) -- (0,5) -- cycle;
+  % punti interi ammissibili
+  \foreach \y in {0,...,5} \node[punto] at (0,\y) {};
+  \foreach \y in {0,...,4} \node[punto] at (1,\y) {};
+  \foreach \y in {0,...,3} \node[punto] at (2,\y) {};
+  % ottimi
+  \node[circle, draw=red!70!black, very thick, inner sep=0pt, minimum size=8pt] at (2,3) {};
+  \node[punto, red!70!black, minimum size=4.4pt] at (2.7,2.2) {};
+  \node[red!70!black, font=\small, anchor=west] at (2.8,2.45) {$x^*_{RL}$};
+  \draw[->, red!70!black] (3.0,4.3) node[right, font=\small] {$x^*_{PLI}$} -- (2.12,3.2);
+\end{tikzpicture}
+\end{minipage}%
+\hfill
+\begin{minipage}[b]{0.44\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.35, >=Stealth]
+  % poliedro del rilassamento
+  \fill[Accent!12] (0,0) -- (1,0) -- (1.6,1.2) -- cycle;
+  % assi
+  \draw[->] (-0.2,0) -- (2.6,0) node[right] {$x_1$};
+  \draw[->] (0,-0.2) -- (0,2.5) node[above] {$x_2$};
+  \foreach \t in {1,2} \draw (\t,0.05) -- (\t,-0.05) node[below, font=\scriptsize] {$\t$};
+  \foreach \t in {1,2} \draw (0.05,\t) -- (-0.05,\t) node[left, font=\scriptsize] {$\t$};
+  % vincoli
+  \draw[blue!65!black, very thick] (0.9,-0.2) -- (2.2,2.4);
+  \draw[orange!85!black, very thick] (-0.1,-0.075) -- (2.5,1.875);
+  % punti interi ammissibili
+  \fill (0,0) circle[radius=1.4pt];
+  \fill (1,0) circle[radius=1.4pt];
+  % arrotondamenti di x*_RL, tutti inammissibili
+  \foreach \p in {(1,1),(1,2),(2,1),(2,2)} \draw[fill=white] \p circle[radius=2pt];
+  % ottimi
+  \fill[red!70!black] (1.6,1.2) circle[radius=1.8pt];
+  \node[red!70!black, font=\small, anchor=south east] at (1.55,1.25) {$x^*_{RL}$};
+  \draw[red!70!black, very thick] (1,0) circle[radius=3.5pt];
+  \node[red!70!black, font=\small, anchor=west] at (1.15,0.16) {$x^*_{PLI}$};
+\end{tikzpicture}
+\end{minipage}
+\caption{I due esempi della sezione~\ref{sec:pli-arrotondamento}. A sinistra il primo: la zona colorata è il poliedro $P$ del rilassamento, delimitato dalla retta blu $5.5x_1 + 4.5x_2 = 24.75$ e dalla retta arancione $x_1 = 2.7$, mentre i punti neri formano la regione ammissibile $X$ del problema intero. Il tratteggio delimita l'involucro convesso $\mathrm{conv}(X)$, che vedremo nella sezione~\ref{sec:pli-involucro}. A destra il secondo: le rette $2x_1 - x_2 = 2$ (blu) e $3x_1 - 4x_2 = 0$ (arancione) racchiudono solo due punti interi, e i quattro arrotondamenti di $x^*_{RL}$ (cerchi vuoti) cadono tutti fuori dalla regione.}
+\label{fig:pli-arrotondamento}
+\end{figure}
+
+Il secondo esempio mostra che approssimare non funziona in generale: gli arrotondamenti possono essere tutti inammissibili, oppure ammissibili ma non ottimi. Nemmeno il punto intero più vicino alla soluzione del rilassamento è in generale quello ottimo. Occorre quindi individuare dei metodi specifici per risolvere i problemi di PLI.
+
+\section{Formulazioni equivalenti e involucro convesso}\label{sec:pli-involucro}
+Un problema di PLI ammette diverse \textbf{rappresentazioni lineari equivalenti}: esistono cioè poliedri diversi che contengono gli stessi punti interi. Ognuno di questi poliedri definisce un rilassamento diverso, e ognuno fornisce un lower bound per (PLI). I lower bound però non sono tutti uguali: più il poliedro è vicino all'insieme $X$, più il bound è stringente. Qual è allora il poliedro migliore?
+
+\begin{definizione}[Involucro convesso]\label{def:involucro}
+L'\textbf{involucro convesso} di $X$, indicato con $\mathrm{conv}(X)$, è il più piccolo insieme convesso che contiene $X$, ovvero l'insieme di tutte le combinazioni convesse dei punti di $X$.
+\end{definizione}
+
+Il miglior poliedro è proprio $\mathrm{conv}(X)$, i cui vertici hanno coordinate intere. Il problema $\min \{c^T x : x \in \mathrm{conv}(X)\}$, se non è illimitato, ha quindi una soluzione ottima in un vertice intero. Questo vertice appartiene a $X$, e nessun punto di $X$ può fare meglio, perché $X \subseteq \mathrm{conv}(X)$: è quindi la soluzione ottima di (PLI). Il rilassamento con regione ammissibile $\mathrm{conv}(X)$ si dice \textbf{rilassamento convessificato}.
+
+Torniamo al primo esempio. Nella figura~\ref{fig:pli-arrotondamento} il tratteggio delimita l'involucro convesso dei punti interi:
+\[
+\mathrm{conv}(X) = \{x \in \mathbb{R}^2 : x_1 \le 2,\ x_1 + x_2 \le 5,\ x_1,\, x_2 \ge 0\}
+\]
+con vertici $(0, 0)$, $(2, 0)$, $(2, 3)$ e $(0, 5)$, tutti interi. Massimizzando $2x_1 + x_2$ su questo poliedro, il simplesso trova direttamente il vertice $(2, 3)$.
+
+Se potessimo costruire l'involucro convesso, potremmo quindi risolvere il problema rilassato con il simplesso e troveremmo la soluzione intera che cerchiamo. Il problema è che per un generico problema di PLI non si conoscono i vincoli che descrivono $\mathrm{conv}(X)$. Sono noti solo per alcune classi di problemi, come il problema del matching, per cui si sa quali vincoli aggiungere al rilassamento per ottenere l'involucro convesso. Esistono comunque altri problemi in cui il poliedro del rilassamento ha già solo vertici interi.
+
+\section{Problemi ideali}\label{sec:pli-ideali}
+\begin{definizione}[Formulazione ideale]
+Una formulazione di un problema di PLI si dice \textbf{ideale} se $P = \mathrm{conv}(X)$.
+\end{definizione}
+
+In un problema ideale il rilassamento lineare coincide con quello convessificato, quindi basta risolvere (RL) con il simplesso per ottenere la soluzione intera. Che un problema sia ideale dipende dalla struttura della matrice dei vincoli.
+
+\begin{definizione}[Matrice unimodulare]
+Una matrice $A \in \mathbb{Z}^{m \times n}$ si dice \textbf{unimodulare} se ogni sua sottomatrice quadrata di ordine $m$ ha determinante pari a $0$, $+1$ o $-1$.
+\end{definizione}
+
+\begin{definizione}[Matrice totalmente unimodulare]
+Una matrice $A$ si dice \textbf{totalmente unimodulare} se ogni sua sottomatrice quadrata, di qualsiasi ordine, ha determinante pari a $0$, $+1$ o $-1$.
+\end{definizione}
+
+Le sottomatrici di ordine $1$ sono i singoli elementi, quindi una matrice totalmente unimodulare può contenere solo i valori $0$, $+1$ e $-1$. Ad esempio, la matrice
+\[
+A = \begin{pmatrix} 3 & 1 \\ 2 & 1 \end{pmatrix}
+\]
+è unimodulare, perché l'unica sottomatrice quadrata di ordine $2$ è $A$ stessa e $\det A = 3 - 2 = 1$. Non è però totalmente unimodulare: la sottomatrice di ordine $1$ formata dall'elemento $a_{11} = 3$ ha determinante $3$.
+
+\begin{teorema}[Vertici interi]\label{teo:tu-interi}
+Sia $A$ totalmente unimodulare e sia $b$ intero. Allora i poliedri $\{x \ge 0 : Ax = b\}$ e $\{x \ge 0 : Ax \ge b\}$ hanno solo vertici interi.
+\end{teorema}
+
+Per il primo poliedro l'idea è banale. Ricordando il capitolo~\ref{ch:geoalg}, i vertici sono le soluzioni di base ammissibili, con $x_B = B^{-1} b$ e $x_N = 0$. La base $B$ è una sottomatrice quadrata non singolare di $A$, quindi $\det B = \pm 1$. Per la regola di Cramer ogni componente di $B^{-1} b$ è il rapporto tra il determinante di una matrice intera e $\det B$, quindi è un numero intero.
+
+Ne consegue che, se $A$ è totalmente unimodulare e $b$ è intero, si può risolvere (RL) con il simplesso e si ottiene la soluzione ottima del problema intero. Verificare la definizione su tutte le sottomatrici quadrate è però molto costoso, e nella pratica si usa un criterio più comodo.
+
+\begin{teorema}[Criterio di totale unimodularità]\label{teo:criterio-tu}
+Sia $A$ una matrice con elementi in $\{0, +1, -1\}$ e con al più due elementi non nulli in ogni colonna. Allora $A$ è totalmente unimodulare se e solo se le sue righe si possono dividere in due insiemi $I_1$ e $I_2$ tali che, in ogni colonna con due elementi non nulli:
+\begin{itemize}
+    \item se i due elementi hanno lo stesso segno, le loro righe stanno in insiemi diversi,
+    \item se hanno segno opposto, le loro righe stanno nello stesso insieme.
+\end{itemize}
+\end{teorema}
+
+Sono totalmente unimodulari le matrici dei vincoli del problema del trasporto e del problema dell'assegnamento, e le matrici di incidenza nodi-archi dei grafi orientati. In quest'ultimo caso ogni colonna corrisponde a un arco, e contiene un $+1$ nella riga del nodo da cui l'arco esce e un $-1$ in quella del nodo in cui entra: basta quindi mettere tutte le righe in $I_1$.
+
+\paragraph{Esempio.}
+Consideriamo un problema di trasporto (sezione~\ref{sec:es-trasporto}) con due origini e tre destinazioni, e costi unitari:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+ & $D_1$ & $D_2$ & $D_3$ \\
+\midrule
+$O_1$ & 12 & 13 & 15 \\
+$O_2$ & 11 & 11 & 11 \\
+\bottomrule
+\end{tabular}
+\end{center}
+L'offerta delle origini è $p_1 = 250$ e $p_2 = 400$, la domanda delle destinazioni è $d_1 = 250$, $d_2 = 270$ e $d_3 = 130$. Offerta e domanda totali valgono entrambe $650$, quindi il problema è in forma bilanciata:
+\[
+\begin{aligned}
+&\min\, (12x_{11} + 13x_{12} + 15x_{13} + 11x_{21} + 11x_{22} + 11x_{23}) \\
+&x_{11} + x_{12} + x_{13} = 250 \\
+&x_{21} + x_{22} + x_{23} = 400 \\
+&x_{11} + x_{21} = 250 \\
+&x_{12} + x_{22} = 270 \\
+&x_{13} + x_{23} = 130 \\
+&x_{ij} \ge 0 \text{ interi.}
+\end{aligned}
+\]
+
+Ordinando le variabili come $(x_{11}, x_{12}, x_{13}, x_{21}, x_{22}, x_{23})$, la matrice dei vincoli è:
+\[
+A = \begin{pmatrix}
+1 & 1 & 1 & 0 & 0 & 0 \\
+0 & 0 & 0 & 1 & 1 & 1 \\
+1 & 0 & 0 & 1 & 0 & 0 \\
+0 & 1 & 0 & 0 & 1 & 0 \\
+0 & 0 & 1 & 0 & 0 & 1
+\end{pmatrix}.
+\]
+Ogni colonna contiene esattamente due $1$: uno in una riga di offerta (le prime due) e uno in una riga di domanda (le ultime tre). Mettendo le righe di offerta in $I_1$ e quelle di domanda in $I_2$, il criterio è soddisfatto, quindi $A$ è totalmente unimodulare. Il vettore $b = (250, 400, 250, 270, 130)^T$ è intero, quindi per il teorema~\ref{teo:tu-interi} possiamo eliminare il vincolo di interezza e risolvere il rilassamento.
+
+La soluzione ottima del rilassamento è $x_{11} = 250$, $x_{22} = 270$ e $x_{23} = 130$, con le altre variabili nulle e costo $7400$, ed è appunto intera. In questo caso la si può anche intuire: la seconda origine spedisce a costo $11$ verso tutte le destinazioni, mentre la prima costa sempre di più. In forma bilanciata la prima origine deve comunque spedire tutte le sue $250$ unità, e conviene mandarle a $D_1$, dove il sovrapprezzo rispetto alla seconda origine è il più basso ($12$ contro $11$).
+
+\section{Metodi di taglio}\label{sec:tagli}
+I \textbf{metodi di taglio} cercano di approssimare l'involucro convesso di $X$ a partire dal poliedro del rilassamento lineare. La risoluzione di (PLI) si trasforma in una successione di problemi di PL via via più vincolati: la soluzione di ogni rilassamento permette di costruire un nuovo vincolo da aggiungere al problema, detto \textbf{taglio}.
+
+\begin{definizione}[Taglio]\label{def:taglio}
+Una disuguaglianza $a^T x \le a_0$ si dice \textbf{taglio} se:
+\begin{itemize}
+    \item è soddisfatta da tutti i punti ammissibili interi, ovvero $a^T x \le a_0$ per ogni $x \in X$ (si dice anche che è una \textbf{disuguaglianza valida} per $X$),
+    \item non è soddisfatta dalla soluzione ottima non intera del rilassamento, ovvero $a^T x^*_{RL} > a_0$.
+\end{itemize}
+\end{definizione}
+
+In altre parole, il taglio elimina dal poliedro la porzione che contiene l'ottimo non intero, senza scartare nessun punto intero. Il metodo procede così:
+\begin{enumerate}
+    \item Si risolve il rilassamento lineare.
+    \item Se la soluzione è intera, per il lemma~\ref{lem:rl-intero} è ottima per (PLI) e l'algoritmo termina.
+    \item Altrimenti si aggiunge un taglio e si torna al passo 1 con il nuovo problema.
+\end{enumerate}
+Quando un rilassamento dà una soluzione intera, questa è la soluzione del problema intero: si tratta quindi di un \textbf{metodo esatto}. Si possono avere metodi diversi a seconda di come si generano i tagli, e il più noto è quello dei tagli di Gomory.
+
+\section{Tagli di Gomory}\label{sec:gomory}
+I \textbf{tagli di Gomory} si costruiscono a partire dalla tabella finale del simplesso applicato al rilassamento lineare. Dato il problema intero, si elimina il vincolo di interezza, si scrive il rilassamento in forma standard e si applica il simplesso.
+
+Supponiamo che la soluzione ottima non sia intera, e che la variabile di base $x_r$ abbia valore $\beta_r$ frazionario. Indicando con $N$ l'insieme degli indici delle variabili fuori base, la riga di $x_r$ nella tabella finale è:
+\begin{equation}\label{eq:riga-gomory}
+x_r + \sum_{j \in N} \alpha_{rj} x_j = \beta_r
+\end{equation}
+dove gli $\alpha_{rj}$ sono gli elementi della riga e $\beta_r$ è il termine noto. Se più variabili di base hanno valore frazionario, si può scegliere la riga il cui termine noto ha la parte frazionaria maggiore.
+
+\paragraph{Taglio intero.}
+Le variabili sono non negative, quindi sostituendo ogni coefficiente $\alpha_{rj}$ con la sua parte intera $\lfloor \alpha_{rj} \rfloor$ il primo membro non può crescere:
+\[
+x_r + \sum_{j \in N} \lfloor \alpha_{rj} \rfloor\, x_j \le \beta_r.
+\]
+In un punto intero il primo membro è un numero intero, perché sono interi sia le variabili sia i coefficienti\footnote{Tra le variabili ci sono anche quelle di scarto, che sono intere purché $A$ e $b$ abbiano elementi interi: la variabile di scarto del vincolo $i$ vale $b_i - \sum_j a_{ij} x_j$, che è un intero per ogni punto intero.}. Un intero minore o uguale di $\beta_r$ è minore o uguale anche di $\lfloor \beta_r \rfloor$, quindi ogni punto di $X$ soddisfa:
+\begin{equation}\label{eq:taglio-intero}
+x_r + \sum_{j \in N} \lfloor \alpha_{rj} \rfloor\, x_j \le \lfloor \beta_r \rfloor.
+\end{equation}
+
+La soluzione del rilassamento invece non la soddisfa: le variabili fuori base valgono zero e $x_r = \beta_r > \lfloor \beta_r \rfloor$. La~\eqref{eq:taglio-intero} è quindi un taglio, detto \textbf{taglio intero}.
+
+\paragraph{Taglio frazionario.}
+Sottraendo la~\eqref{eq:taglio-intero} dalla~\eqref{eq:riga-gomory} si ottiene il \textbf{taglio frazionario} di Gomory:
+\begin{equation}\label{eq:taglio-frazionario}
+\sum_{j \in N} f_{rj}\, x_j \ge f_r
+\end{equation}
+dove $f_{rj} = \alpha_{rj} - \lfloor \alpha_{rj} \rfloor$ e $f_r = \beta_r - \lfloor \beta_r \rfloor$ sono le \textbf{parti frazionarie} dei coefficienti e del termine noto\footnote{La parte frazionaria è sempre compresa tra $0$ (incluso) e $1$ (escluso), anche per i numeri negativi. Ad esempio $\lfloor -\frac13 \rfloor = -1$, quindi la parte frazionaria di $-\frac13$ è $-\frac13 + 1 = \frac23$.}. Il taglio contiene solo variabili fuori base, e $f_r > 0$ perché $\beta_r$ non è intero.
+
+Per aggiungerlo alla tabella, il taglio va reso standard sottraendo una variabile di surplus $x_{n+1} \ge 0$:
+\[
+\sum_{j \in N} f_{rj}\, x_j - x_{n+1} = f_r.
+\]
+La colonna di $x_{n+1}$ ha però il segno meno, mentre insieme alle colonne della base attuale deve completare la matrice identità di ordine $m + 1$. Moltiplichiamo quindi il taglio per $-1$, ottenendo il \textbf{taglio standardizzato}:
+\begin{equation}\label{eq:taglio-standard}
+-\sum_{j \in N} f_{rj}\, x_j + x_{n+1} = -f_r.
+\end{equation}
+Il taglio standardizzato si aggiunge come nuova riga della tabella finale del rilassamento, insieme alla colonna di $x_{n+1}$. Le variabili di base hanno coefficiente nullo nel taglio, quindi la tabella resta in forma canonica, e la nuova base è formata dalle vecchie variabili di base e da $x_{n+1}$.
+
+Il termine noto del taglio è $-f_r < 0$, quindi la nuova soluzione di base non è ammissibile. I costi ridotti invece restano invariati, e quello di $x_{n+1}$ vale zero perché è una variabile di base: sono tutti non negativi, come nella tabella finale del rilassamento. È proprio la situazione del simplesso duale (sezione~\ref{sec:simplesso-duale}), che risolve il nuovo problema senza ripartire da capo. Mettendo insieme i passi, la procedura è:
+\begin{enumerate}
+    \item Si scrive il rilassamento lineare (RL), eliminando i vincoli di interezza.
+    \item Si porta (RL) in forma standard.
+    \item Si risolve (RL) con il simplesso primale.
+    \item Se la soluzione è intera l'algoritmo termina. Altrimenti si sceglie una riga con termine noto frazionario e si aggiunge alla tabella il taglio standardizzato.
+    \item Si risolve il nuovo problema con il simplesso duale e si torna al passo 4.
+\end{enumerate}
+
+\begin{osservazione}
+Il metodo di Gomory converge lentamente: spesso servono molti tagli prima di arrivare a una soluzione intera, e per renderlo più efficiente si possono aggiungere più tagli contemporaneamente. Per capire cosa elimina un taglio conviene inoltre riscriverlo in funzione delle variabili originali, sostituendo le variabili di scarto con la loro espressione.
+\end{osservazione}
+
+\paragraph{Esempio.}
+Risolviamo con i tagli di Gomory il problema
+\[
+\begin{aligned}
+&\max\, (x_1 + x_2) \\
+&3x_1 - 2x_2 \le 6 \\
+&x_2 \le 2 \\
+&x_1,\, x_2 \ge 0 \text{ interi.}
+\end{aligned}
+\]
+Eliminando i vincoli di interezza e aggiungendo le variabili di scarto $x_3$ e $x_4$, il rilassamento in forma standard è:
+\[
+\min\, ({-x_1} - x_2), \quad 3x_1 - 2x_2 + x_3 = 6, \quad x_2 + x_4 = 2, \quad x_j \ge 0.
+\]
+Le colonne di $x_3$ e $x_4$ formano la base iniziale. Entrambe le variabili fuori base hanno costo ridotto $-1$: scegliamo $x_1$, quella con indice minore. L'unico elemento positivo della sua colonna è $3$, quindi esce $x_3$:
+\begin{center}
+\begin{tabular}{c|cccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $b$ \\
+\hline
+$x_3$ & $\boxed{3}$ & $-2$ & 1 & 0 & 6 \\
+$x_4$ & 0 & 1 & 0 & 1 & 2 \\
+\hline
+ & $-1$ & $-1$ & 0 & 0 & 0 \\
+\end{tabular}
+\end{center}
+Con le operazioni $R_1 \to \frac13 R_1$ e $R_3 \to R_3 + R_1$, dove $R_1$ indica la riga del pivot già aggiornata, si ottiene:
+\begin{center}
+\begin{tabular}{c|cccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $b$ \\
+\hline
+$x_1$ & 1 & $-\frac23$ & $\frac13$ & 0 & 2 \\
+$x_4$ & 0 & $\boxed{1}$ & 0 & 1 & 2 \\
+\hline
+ & 0 & $-\frac53$ & $\frac13$ & 0 & 2 \\
+\end{tabular}
+\end{center}
+Ora entra $x_2$, e l'unico elemento positivo della sua colonna è nella riga di $x_4$, che quindi esce. Con le operazioni $R_1 \to R_1 + \frac23 R_2$ e $R_3 \to R_3 + \frac53 R_2$ si ottiene la tabella finale:
+\begin{center}
+\begin{tabular}{c|cccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $b$ \\
+\hline
+$x_1$ & 1 & 0 & $\frac13$ & $\frac23$ & $\frac{10}{3}$ \\
+$x_2$ & 0 & 1 & 0 & 1 & 2 \\
+\hline
+ & 0 & 0 & $\frac13$ & $\frac53$ & $\frac{16}{3}$ \\
+\end{tabular}
+\end{center}
+I costi ridotti sono non negativi, quindi la soluzione del rilassamento è $x^*_{RL} = (\frac{10}{3}, 2)$, con valore $\frac{16}{3}$. La componente $x_1$ non è intera, quindi costruiamo il taglio dalla sua riga:
+\[
+x_1 + \tfrac13 x_3 + \tfrac23 x_4 = \tfrac{10}{3}.
+\]
+Le parti intere sono $\lfloor \frac13 \rfloor = \lfloor \frac23 \rfloor = 0$ e $\lfloor \frac{10}{3} \rfloor = 3$, quindi il taglio intero è $x_1 \le 3$. Sottraendolo dalla riga si ottiene il taglio frazionario:
+\[
+\tfrac13 x_3 + \tfrac23 x_4 \ge \tfrac{10}{3} - 3 = \tfrac13
+\]
+che, reso standard con la variabile $x_5$ e moltiplicato per $-1$, diventa $-\frac13 x_3 - \frac23 x_4 + x_5 = -\frac13$. Aggiungendolo alla tabella finale si ottiene:
+\begin{center}
+\begin{tabular}{c|ccccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $x_5$ & $b$ \\
+\hline
+$x_1$ & 1 & 0 & $\frac13$ & $\frac23$ & 0 & $\frac{10}{3}$ \\
+$x_2$ & 0 & 1 & 0 & 1 & 0 & 2 \\
+$x_5$ & 0 & 0 & $\boxed{-\tfrac13}$ & $-\frac23$ & 1 & $-\frac13$ \\
+\hline
+ & 0 & 0 & $\frac13$ & $\frac53$ & 0 & $\frac{16}{3}$ \\
+\end{tabular}
+\end{center}
+I costi ridotti sono quelli della tabella finale del rilassamento, mentre il termine noto del taglio è negativo: usiamo il simplesso duale. Esce $x_5$, e i rapporti sono:
+\[
+\min \left\{ \frac{1/3}{|-1/3|},\ \frac{5/3}{|-2/3|} \right\} = \min \left\{ 1,\ \frac52 \right\} = 1
+\]
+quindi entra $x_3$, con pivot $-\frac13$. Con le operazioni $R_3 \to -3R_3$, $R_1 \to R_1 - \frac13 R_3$ e $R_4 \to R_4 - \frac13 R_3$ si ottiene:
+\begin{center}
+\begin{tabular}{c|ccccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $x_5$ & $b$ \\
+\hline
+$x_1$ & 1 & 0 & 0 & 0 & 1 & 3 \\
+$x_2$ & 0 & 1 & 0 & 1 & 0 & 2 \\
+$x_3$ & 0 & 0 & 1 & 2 & $-3$ & 1 \\
+\hline
+ & 0 & 0 & 0 & 1 & 1 & 5 \\
+\end{tabular}
+\end{center}
+I termini noti sono non negativi e la soluzione è intera: $x^*_{PLI} = (3, 2)$, con valore $5$, ed è bastato un solo taglio.
+
+Il significato del taglio si vede sostituendo le variabili di scarto, $x_3 = 6 - 3x_1 + 2x_2$ e $x_4 = 2 - x_2$:
+\[
+\tfrac13 (6 - 3x_1 + 2x_2) + \tfrac23 (2 - x_2) \ge \tfrac13 \quad\Longleftrightarrow\quad x_1 \le 3
+\]
+ovvero proprio il taglio intero. Come mostra la figura~\ref{fig:gomory}, il taglio elimina dal poliedro il triangolo di vertici $(3, \frac32)$, $(\frac{10}{3}, 2)$ e $(3, 2)$, che contiene l'ottimo del rilassamento ma nessun punto intero.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.3, >=Stealth]
+  % poliedro del rilassamento: la parte che resta e quella eliminata dal taglio
+  \fill[Accent!12] (0,0) -- (2,0) -- (3,1.5) -- (3,2) -- (0,2) -- cycle;
+  \fill[red!15] (3,1.5) -- (3.333,2) -- (3,2) -- cycle;
+  % assi
+  \draw[->] (-0.3,0) -- (4.3,0) node[right] {$x_1$};
+  \draw[->] (0,-0.3) -- (0,2.9) node[above] {$x_2$};
+  \foreach \t in {1,...,4} \draw (\t,0.05) -- (\t,-0.05) node[below, font=\scriptsize] {$\t$};
+  \foreach \t in {1,2} \draw (0.05,\t) -- (-0.05,\t) node[left, font=\scriptsize] {$\t$};
+  % vincoli
+  \draw[blue!65!black, very thick] (1.8,-0.3) -- (3.6,2.4);
+  \node[blue!65!black, font=\small, anchor=west] at (3.65,2.4) {$3x_1 - 2x_2 = 6$};
+  \draw[orange!85!black, very thick] (0,2) -- (4.1,2);
+  \node[orange!85!black, font=\small, anchor=west] at (4.15,2) {$x_2 = 2$};
+  % taglio
+  \draw[green!45!black, very thick, dashed] (3,-0.3) -- (3,2.7);
+  \node[green!45!black, font=\small, anchor=south] at (3,2.7) {taglio $x_1 \le 3$};
+  % punti interi ammissibili
+  \foreach \x in {0,1,2} \foreach \y in {0,1,2} \fill (\x,\y) circle[radius=1.4pt];
+  \fill (3,2) circle[radius=1.4pt];
+  % ottimi
+  \fill[red!70!black] (3.333,2) circle[radius=1.8pt];
+  \node[red!70!black, font=\small, anchor=north west] at (3.36,1.95) {$x^*_{RL}$};
+  \draw[red!70!black, very thick] (3,2) circle[radius=3.5pt];
+  \node[red!70!black, font=\small, anchor=south east] at (2.92,2.06) {$x^*_{PLI}$};
+\end{tikzpicture}
+\caption{L'esempio della sezione~\ref{sec:gomory}. La zona colorata è il poliedro del rilassamento, delimitato dalle rette $3x_1 - 2x_2 = 6$ (blu) e $x_2 = 2$ (arancione), e i punti neri sono i punti interi ammissibili. Il taglio $x_1 \le 3$ (verde) elimina il triangolo rosso, che contiene l'ottimo del rilassamento $x^*_{RL} = (\frac{10}{3}, 2)$ ma nessun punto intero. Nel nuovo poliedro l'ottimo è il vertice intero $x^*_{PLI} = (3, 2)$.}
+\label{fig:gomory}
+\end{figure}
+
+\section*{Riferimenti}
+Il materiale visto in questo capitolo comprende:
+\begin{itemize}
+    \item Materiale visto a lezione (20 e 23 novembre 2026).
+    \item Dispensa del corso \emph{Programmazione lineare intera}, sezioni 1--5 (definizione, relazioni tra PLI e PL, formulazioni equivalenti, problemi ideali e matrici totalmente unimodulari).
+    \item Dispensa del corso \emph{Metodi risolutivi per PLI}, sezioni 1.1--1.2 (metodi di taglio e piani di taglio di Gomory).
+\end{itemize}

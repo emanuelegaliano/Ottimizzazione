@@ -1417,9 +1417,223 @@ Sono entrambi positivi, quindi la soluzione di base $(\frac{16}{5}, \frac{13}{5}
 
 \textbf{c)} I vincoli sono tutti di tipo $\ge$, quindi la soluzione ottima duale è il vettore dei costi ridotti delle variabili di surplus nella tabella finale: $\bar{y} = (\frac35, \frac15)$. Il duale è $\max\, (11y_1 + 9y_2)$ con $y_1 + 2y_2 \le 1$, $3y_1 + y_2 \le 2$ e $y \ge 0$: $\bar{y}$ è ammissibile, con entrambi i vincoli attivi, e vale $\frac{33}{5} + \frac95 = \frac{42}{5}$, come il primale.
 
+\section{Programmazione lineare intera}\label{sec:es-pli}
+Per gli esercizi sui tagli di Gomory seguiamo la procedura della sezione~\ref{sec:gomory}, dove si trova anche un esempio svolto per intero.
+
+\begin{esercizio}
+Risolvere con i tagli di Gomory il problema
+\[
+\begin{aligned}
+&\max\, x_2 \\
+&3x_1 + 2x_2 \le 6 \\
+&{-3x_1} + 2x_2 \le 0 \\
+&x_1,\, x_2 \ge 0 \text{ interi.}
+\end{aligned}
+\]
+\end{esercizio}
+
+\paragraph{Soluzione.}
+Il rilassamento in forma standard è $\min\, ({-x_2})$ con $3x_1 + 2x_2 + x_3 = 6$ e $-3x_1 + 2x_2 + x_4 = 0$. Entra $x_2$, l'unica variabile con costo ridotto negativo. I rapporti sono $\frac62 = 3$ e $\frac02 = 0$, quindi esce $x_4$:
+\begin{center}
+\begin{tabular}{c|cccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $b$ \\
+\hline
+$x_3$ & 3 & 2 & 1 & 0 & 6 \\
+$x_4$ & $-3$ & $\boxed{2}$ & 0 & 1 & 0 \\
+\hline
+ & 0 & $-1$ & 0 & 0 & 0 \\
+\end{tabular}
+\end{center}
+Il termine noto della riga di $x_4$ è nullo, quindi il pivot è degenere: la soluzione resta l'origine e cambia solo la base. Con le operazioni $R_2 \to \frac12 R_2$, $R_1 \to R_1 - 2R_2$ e $R_3 \to R_3 + R_2$ si ottiene:
+\begin{center}
+\begin{tabular}{c|cccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $b$ \\
+\hline
+$x_3$ & $\boxed{6}$ & 0 & 1 & $-1$ & 6 \\
+$x_2$ & $-\frac32$ & 1 & 0 & $\frac12$ & 0 \\
+\hline
+ & $-\frac32$ & 0 & 0 & $\frac12$ & 0 \\
+\end{tabular}
+\end{center}
+Ora entra $x_1$, e l'unico elemento positivo della sua colonna è $6$, quindi esce $x_3$. Con le operazioni $R_1 \to \frac16 R_1$, $R_2 \to R_2 + \frac32 R_1$ e $R_3 \to R_3 + \frac32 R_1$ si ottiene la tabella finale:
+\begin{center}
+\begin{tabular}{c|cccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $b$ \\
+\hline
+$x_1$ & 1 & 0 & $\frac16$ & $-\frac16$ & 1 \\
+$x_2$ & 0 & 1 & $\frac14$ & $\frac14$ & $\frac32$ \\
+\hline
+ & 0 & 0 & $\frac14$ & $\frac14$ & $\frac32$ \\
+\end{tabular}
+\end{center}
+La soluzione del rilassamento è $x^*_{RL} = (1, \frac32)$, con valore $\frac32$. Solo $x_2$ ha valore frazionario, quindi il taglio si costruisce dalla sua riga, $x_2 + \frac14 x_3 + \frac14 x_4 = \frac32$. Le parti frazionarie dei coefficienti valgono $\frac14$ e quella del termine noto $\frac12$, quindi:
+\[
+\tfrac14 x_3 + \tfrac14 x_4 \ge \tfrac12 \quad\Longrightarrow\quad -\tfrac14 x_3 - \tfrac14 x_4 + x_5 = -\tfrac12.
+\]
+Aggiungendo il taglio standardizzato alla tabella finale si ottiene:
+\begin{center}
+\begin{tabular}{c|ccccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $x_5$ & $b$ \\
+\hline
+$x_1$ & 1 & 0 & $\frac16$ & $-\frac16$ & 0 & 1 \\
+$x_2$ & 0 & 1 & $\frac14$ & $\frac14$ & 0 & $\frac32$ \\
+$x_5$ & 0 & 0 & $\boxed{-\tfrac14}$ & $-\frac14$ & 1 & $-\frac12$ \\
+\hline
+ & 0 & 0 & $\frac14$ & $\frac14$ & 0 & $\frac32$ \\
+\end{tabular}
+\end{center}
+Con il simplesso duale esce $x_5$. I rapporti valgono $\frac{1/4}{1/4} = 1$ sia per $x_3$ sia per $x_4$: c'è un pareggio, e scegliamo la variabile con indice minore, $x_3$. Con le operazioni $R_3 \to -4R_3$, $R_1 \to R_1 - \frac16 R_3$, $R_2 \to R_2 - \frac14 R_3$ e $R_4 \to R_4 - \frac14 R_3$ si ottiene:
+\begin{center}
+\begin{tabular}{c|ccccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $x_5$ & $b$ \\
+\hline
+$x_1$ & 1 & 0 & 0 & $-\frac13$ & $\frac23$ & $\frac23$ \\
+$x_2$ & 0 & 1 & 0 & 0 & 1 & 1 \\
+$x_3$ & 0 & 0 & 1 & 1 & $-4$ & 2 \\
+\hline
+ & 0 & 0 & 0 & 0 & 1 & 1 \\
+\end{tabular}
+\end{center}
+I termini noti sono non negativi, quindi l'ottimo del problema con il taglio è il punto $(\frac23, 1)$, con valore $1$. Non è intero, quindi serve un secondo taglio. Notiamo che il costo ridotto di $x_4$, fuori base, è nullo: il problema ha ottimi alternativi, e uno di questi è proprio il punto intero $(1, 1)$, che però non è un vertice. Il simplesso si è quindi fermato sul vertice $(\frac23, 1)$.
+
+L'unica variabile di base con valore frazionario è $x_1$, con riga $x_1 - \frac13 x_4 + \frac23 x_5 = \frac23$. Ricordando che $\lfloor -\frac13 \rfloor = -1$, la parte frazionaria di $-\frac13$ è $\frac23$, come quelle di $\frac23$ e del termine noto. Il secondo taglio è quindi:
+\[
+\tfrac23 x_4 + \tfrac23 x_5 \ge \tfrac23 \quad\Longrightarrow\quad -\tfrac23 x_4 - \tfrac23 x_5 + x_6 = -\tfrac23.
+\]
+Aggiungendolo alla tabella si ottiene:
+\begin{center}
+\begin{tabular}{c|cccccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $x_5$ & $x_6$ & $b$ \\
+\hline
+$x_1$ & 1 & 0 & 0 & $-\frac13$ & $\frac23$ & 0 & $\frac23$ \\
+$x_2$ & 0 & 1 & 0 & 0 & 1 & 0 & 1 \\
+$x_3$ & 0 & 0 & 1 & 1 & $-4$ & 0 & 2 \\
+$x_6$ & 0 & 0 & 0 & $\boxed{-\tfrac23}$ & $-\frac23$ & 1 & $-\frac23$ \\
+\hline
+ & 0 & 0 & 0 & 0 & 1 & 0 & 1 \\
+\end{tabular}
+\end{center}
+Esce $x_6$. I rapporti sono $\frac{0}{2/3} = 0$ per $x_4$ e $\frac{1}{2/3} = \frac32$ per $x_5$, quindi entra $x_4$, con pivot $-\frac23$. Con le operazioni $R_4 \to -\frac32 R_4$, $R_1 \to R_1 + \frac13 R_4$ e $R_3 \to R_3 - R_4$ si ottiene:
+\begin{center}
+\begin{tabular}{c|cccccc|c}
+ & $x_1$ & $x_2$ & $x_3$ & $x_4$ & $x_5$ & $x_6$ & $b$ \\
+\hline
+$x_1$ & 1 & 0 & 0 & 0 & 1 & $-\frac12$ & 1 \\
+$x_2$ & 0 & 1 & 0 & 0 & 1 & 0 & 1 \\
+$x_3$ & 0 & 0 & 1 & 0 & $-5$ & $\frac32$ & 1 \\
+$x_4$ & 0 & 0 & 0 & 1 & 1 & $-\frac32$ & 1 \\
+\hline
+ & 0 & 0 & 0 & 0 & 1 & 0 & 1 \\
+\end{tabular}
+\end{center}
+I termini noti sono non negativi e la soluzione è intera: $x^*_{PLI} = (1, 1)$, con valore $1$. Il rapporto minimo era nullo, quindi il valore della funzione obiettivo non è cambiato: il secondo taglio è servito solo a spostare la soluzione sul punto intero.
+
+Per vedere cosa eliminano i tagli, sostituiamo $x_3 = 6 - 3x_1 - 2x_2$ e $x_4 = 3x_1 - 2x_2$. Il primo taglio diventa $\frac14 (6 - 4x_2) \ge \frac12$, ovvero $x_2 \le 1$, e di conseguenza $x_5 = 1 - x_2$. Il secondo, $x_4 + x_5 \ge 1$, diventa $3x_1 - 3x_2 \ge 0$, ovvero $x_1 \ge x_2$ (figura~\ref{fig:es-gomory}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=2, >=Stealth]
+  % poliedro del rilassamento e regione dopo i due tagli
+  \fill[Accent!10] (0,0) -- (2,0) -- (1,1.5) -- cycle;
+  \fill[Accent!28] (0,0) -- (2,0) -- (1.333,1) -- (1,1) -- cycle;
+  % assi
+  \draw[->] (-0.2,0) -- (2.5,0) node[right] {$x_1$};
+  \draw[->] (0,-0.2) -- (0,1.95) node[above] {$x_2$};
+  \foreach \t in {1,2} \draw (\t,0.03) -- (\t,-0.03) node[below, font=\scriptsize] {$\t$};
+  \draw (0.03,1) -- (-0.03,1) node[left, font=\scriptsize] {$1$};
+  % vincoli
+  \draw[blue!65!black, very thick] (0.8,1.8) -- (2.15,-0.225);
+  \node[blue!65!black, font=\small, anchor=west] at (1.55,0.8) {$3x_1 + 2x_2 = 6$};
+  \draw[orange!85!black, very thick] (-0.1,-0.15) -- (1.2,1.8);
+  \node[orange!85!black, font=\small, anchor=south west] at (1.22,1.8) {$-3x_1 + 2x_2 = 0$};
+  % tagli
+  \draw[green!45!black, very thick, dashed] (0,1) -- (2.3,1);
+  \node[green!45!black, font=\small, anchor=west] at (2.3,1) {$x_2 \le 1$};
+  \draw[green!45!black, very thick, dashed] (-0.15,-0.15) -- (1.55,1.55);
+  \node[green!45!black, font=\small, anchor=south west] at (1.55,1.55) {$x_1 \ge x_2$};
+  % punti interi ammissibili
+  \foreach \p in {(0,0),(1,0),(2,0),(1,1)} \fill \p circle[radius=0.9pt];
+  % soluzioni dei rilassamenti
+  \fill[red!70!black] (1,1.5) circle[radius=1.1pt];
+  \node[red!70!black, font=\small, anchor=east] at (0.9,1.55) {$x^*_{RL}$};
+  \draw[red!70!black, fill=white] (0.667,1) circle[radius=1.1pt];
+  \node[red!70!black, font=\small, anchor=south east] at (0.64,1.02) {$(\frac23, 1)$};
+  \draw[red!70!black, very thick] (1,1) circle[radius=2.2pt];
+  \node[red!70!black, font=\small, anchor=north] at (1.12,0.95) {$x^*_{PLI}$};
+\end{tikzpicture}
+\caption{Il primo esercizio della sezione~\ref{sec:es-pli}. Il triangolo colorato è il poliedro del rilassamento, con l'ottimo $x^*_{RL} = (1, \frac32)$, e i punti neri sono i quattro punti interi ammissibili. Il primo taglio $x_2 \le 1$ porta l'ottimo nel vertice $(\frac23, 1)$, che non è intero, mentre il secondo taglio $x_1 \ge x_2$ lascia la zona più scura, in cui il simplesso duale si ferma sul vertice intero $x^*_{PLI} = (1, 1)$.}
+\label{fig:es-gomory}
+\end{figure}
+
+\begin{esercizio}[Problema del museo]
+Un museo vuole sorvegliare tutti i suoi corridoi con delle telecamere. Le telecamere si possono installare solo nei punti $1, \dots, 11$ della pianta in figura~\ref{fig:museo}, e installarne una nel punto $i$ costa $w_i$. Una telecamera sorveglia tutti i corridoi che passano per il punto in cui si trova. Formulare il problema di PLI per sorvegliare tutti i corridoi a costo minimo.
+\end{esercizio}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.75,
+  punto/.style={circle, draw, fill=white, inner sep=1pt, minimum size=4.5mm, font=\scriptsize},
+  camera/.style={punto, draw=red!70!black, fill=red!70!black, text=white}]
+  % pareti esterne e sale (zone grigie)
+  \draw[very thick] (0,0) rectangle (11,6.2);
+  \filldraw[fill=RuleGray!45] (0.76,5.2) -- (6.36,5.2) -- (6.36,2.84) -- (5.16,2.84) -- (5.16,4.1) -- (0.76,4.1) -- cycle;
+  \filldraw[fill=RuleGray!45] (0.96,0.56) rectangle (4.5,3.1);
+  \filldraw[fill=RuleGray!45] (5.4,1.24) rectangle (6.32,1.76);
+  \filldraw[fill=RuleGray!45] (7.56,0.76) rectangle (9.62,5.04);
+  % corridoi
+  \draw[Accent!60, dashed] (0.36,5.68) -- (10.26,5.68);
+  \draw[Accent!60, dashed] (0.36,3.6) -- (4.86,3.6);
+  \draw[Accent!60, dashed] (4.86,2.3) -- (6.96,2.3);
+  \draw[Accent!60, dashed] (0.36,0.28) -- (10.26,0.28);
+  \draw[Accent!60, dashed] (0.36,5.68) -- (0.36,0.28);
+  \draw[Accent!60, dashed] (4.86,3.6) -- (4.86,0.28);
+  \draw[Accent!60, dashed] (6.96,5.68) -- (6.96,0.28);
+  \draw[Accent!60, dashed] (10.26,5.68) -- (10.26,0.28);
+  % punti in cui si possono installare le telecamere
+  \node[punto] at (0.36,5.68) {1};
+  \node[punto] at (6.96,5.68) {2};
+  \node[camera] at (10.26,5.68) {3};
+  \node[camera] at (0.36,3.6) {4};
+  \node[punto] at (4.86,3.6) {5};
+  \node[punto] at (4.86,2.3) {6};
+  \node[camera] at (6.96,2.3) {7};
+  \node[punto] at (0.36,0.28) {8};
+  \node[camera] at (4.86,0.28) {9};
+  \node[punto] at (6.96,0.28) {10};
+  \node[punto] at (10.26,0.28) {11};
+\end{tikzpicture}
+\caption{Pianta del museo del secondo esercizio della sezione~\ref{sec:es-pli}. Le zone grigie sono le sale e le linee tratteggiate i corridoi, quattro orizzontali e quattro verticali. I punti numerati sono le posizioni in cui si possono installare le telecamere, e quelli in rosso formano una delle soluzioni ottime con costi tutti uguali.}
+\label{fig:museo}
+\end{figure}
+
+\paragraph{Soluzione.}
+Le variabili sono binarie:
+\[
+x_i = \begin{cases} 1 & \text{se si installa una telecamera nel punto } i \\ 0 & \text{altrimenti} \end{cases} \qquad i = 1, \dots, 11.
+\]
+La funzione obiettivo è il costo totale delle telecamere installate, $\sum_{i=1}^{11} w_i x_i$, da minimizzare. Ogni corridoio deve avere una telecamera in almeno uno dei suoi punti, quindi c'è un vincolo per ogni corridoio:
+\[
+\begin{aligned}
+&\min \sum_{i=1}^{11} w_i x_i \\
+&x_1 + x_2 + x_3 \ge 1 \\
+&x_4 + x_5 \ge 1 \\
+&x_6 + x_7 \ge 1 \\
+&x_8 + x_9 + x_{10} + x_{11} \ge 1 \\
+&x_1 + x_4 + x_8 \ge 1 \\
+&x_5 + x_6 + x_9 \ge 1 \\
+&x_2 + x_7 + x_{10} \ge 1 \\
+&x_3 + x_{11} \ge 1 \\
+&x_i \in \{0, 1\}, \quad i = 1, \dots, 11.
+\end{aligned}
+\]
+I primi quattro vincoli riguardano i corridoi orizzontali, dall'alto verso il basso, e gli altri quelli verticali, da sinistra verso destra. Si tratta di un problema di \textbf{set covering} (copertura di insiemi): ogni punto copre i corridoi che lo attraversano, e si cerca la copertura di costo minimo.
+
+Ad esempio, se le telecamere costano tutte uguale ($w_i = 1$), si minimizza il numero di telecamere. Ogni punto sta su un solo corridoio orizzontale e su un solo corridoio verticale, quindi una telecamera ne sorveglia al più due. I corridoi sono otto, quindi servono almeno quattro telecamere, e quattro bastano: i punti $3$, $4$, $7$ e $9$, in rosso nella figura~\ref{fig:museo}, coprono tutti i corridoi.
+
 \section*{Riferimenti}
 Il materiale visto in questa appendice comprende:
 \begin{itemize}
-    \item Materiale visto a lezione (esercitazioni del 5, 12 e 26 ottobre e del 9 novembre 2026, esercizi delle lezioni del 6, 13 e 16 novembre 2026).
+    \item Materiale visto a lezione (esercitazioni del 5, 12 e 26 ottobre e del 9 e 23 novembre 2026, esercizi delle lezioni del 6, 13 e 16 novembre 2026).
     \item Dispensa del corso \emph{Introduzione all'ottimizzazione}, sezione 4.3 (modelli di trasporto).
+    \item Dispensa del corso \emph{Metodi risolutivi per PLI}, sezione 1.2 (piani di taglio di Gomory).
 \end{itemize}
