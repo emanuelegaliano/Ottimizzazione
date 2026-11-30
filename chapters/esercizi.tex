@@ -1630,10 +1630,361 @@ I primi quattro vincoli riguardano i corridoi orizzontali, dall'alto verso il ba
 
 Ad esempio, se le telecamere costano tutte uguale ($w_i = 1$), si minimizza il numero di telecamere. Ogni punto sta su un solo corridoio orizzontale e su un solo corridoio verticale, quindi una telecamera ne sorveglia al più due. I corridoi sono otto, quindi servono almeno quattro telecamere, e quattro bastano: i punti $3$, $4$, $7$ e $9$, in rosso nella figura~\ref{fig:museo}, coprono tutti i corridoi.
 
+\section{Branch and bound}\label{sec:es-branch-bound}
+Per questi esercizi seguiamo il metodo della sezione~\ref{sec:branch-bound}. I problemi sono tutti di massimo, quindi ogni nodo dà un upper bound (UB) per il valore ottimo, e un nodo si chiude per bounding se il suo upper bound non supera il valore dell'ottimo corrente. Negli alberi i nodi rossi hanno soluzione intera, quelli grigi sono chiusi per inammissibilità o per bounding, e il doppio bordo indica la soluzione ottima.
+
+\begin{esercizio}
+Risolvere con il branch and bound il problema
+\[
+\begin{aligned}
+&\max\, (3x_1 + x_2) \\
+&7x_1 + 2x_2 \le 22 \\
+&{-2x_1} + 2x_2 \le 1 \\
+&1 \le x_1 \le 4 \\
+&0 \le x_2 \le 3 \\
+&x_1,\, x_2 \text{ interi.}
+\end{aligned}
+\]
+\end{esercizio}
+
+\paragraph{Soluzione.}
+Chiamiamo $v_1$ la retta $7x_1 + 2x_2 = 22$ e $v_2$ la retta $-2x_1 + 2x_2 = 1$. La direzione di crescita della funzione obiettivo è $c = (3, 1)^T$, e il rilassamento $P_0$ ha ottimo nel vertice in cui si incontrano $v_1$ e $v_2$ (figura~\ref{fig:es-bb1-piano}). Sottraendo le due equazioni si ottiene $9x_1 = 21$, quindi:
+\[
+x^0 = \left(\tfrac73, \tfrac{17}{6}\right), \qquad UB^0 = 7 + \tfrac{17}{6} = \tfrac{59}{6} \approx 9.83.
+\]
+Entrambe le componenti sono frazionarie, con parti frazionarie $\frac13$ e $\frac56$: la variabile di branch è $x_2$, che ha parte frazionaria maggiore. Generiamo quindi $P_1$, con il vincolo $x_2 \le 2$, e $P_2$, con il vincolo $x_2 \ge 3$ (figura~\ref{fig:es-bb1}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.6, >=Stealth]
+  % regione ammissibile del rilassamento
+  \fill[Accent!12] (1,0) -- (3.143,0) -- (2.333,2.833) -- (1,1.5) -- cycle;
+  % assi
+  \draw[->] (-0.3,0) -- (4.6,0) node[right] {$x_1$};
+  \draw[->] (0,-0.3) -- (0,3.7) node[above] {$x_2$};
+  \foreach \t in {1,...,4} \draw (\t,0.04) -- (\t,-0.04) node[below, font=\scriptsize] {$\t$};
+  \foreach \t in {1,2,3} \draw (0.04,\t) -- (-0.04,\t) node[left, font=\scriptsize] {$\t$};
+  % limiti sulle variabili: 1 <= x1 <= 4 (x2 <= 3 coincide con il vincolo di branch x2 = 3)
+  \draw[black!45, thick] (1,0) -- (1,3.5);
+  \draw[black!45, thick] (4,0) -- (4,3.5);
+  % vincoli v1 e v2
+  \draw[blue!65!black, very thick] (2.143,3.5) -- (3.3,-0.55);
+  \node[blue!65!black, font=\scriptsize, anchor=west] at (3.3,-0.45) {$v_1$};
+  \draw[orange!85!black, very thick] (0.6,1.1) -- (3.0,3.5);
+  \node[orange!85!black, font=\scriptsize, anchor=south] at (3.0,3.5) {$v_2$};
+  % vincoli di branch
+  \draw[green!45!black, thick, dashed] (0.7,2) -- (3.8,2);
+  \draw[green!45!black, thick, dashed] (0.7,3) -- (3.8,3);
+  \draw[green!45!black, thick, dashed] (2,0) -- (2,2);
+  \draw[green!45!black, thick, dashed] (3,0) -- (3,2);
+  % punti interi ammissibili
+  \foreach \p in {(1,0),(1,1),(2,0),(2,1),(2,2),(3,0)} \fill \p circle[radius=1.3pt];
+  % soluzioni dei rilassamenti
+  \fill[red!70!black] (2.333,2.833) circle[radius=1.8pt];
+  \node[red!70!black, font=\scriptsize, anchor=south east] at (2.18,3.05) {$x^0$};
+  \draw[red!70!black, fill=white] (2.571,2) circle[radius=1.8pt];
+  \node[red!70!black, font=\scriptsize, anchor=south west] at (2.62,2.04) {$x^1$};
+  \draw[red!70!black, fill=white] (3,0.5) circle[radius=1.8pt];
+  \node[red!70!black, font=\scriptsize, anchor=west] at (3.08,0.55) {$x^4$};
+  \draw[red!70!black, fill=white] (3.143,0) circle[radius=1.5pt];
+  \node[red!70!black, font=\scriptsize, anchor=south west] at (3.2,0.06) {$x^5$};
+  \draw[red!70!black, thick] (2,2) circle[radius=3.2pt];
+  \node[red!70!black, font=\scriptsize, anchor=north east] at (1.92,1.96) {$x^3$};
+  \draw[red!70!black, very thick, double, double distance=0.8pt] (3,0) circle[radius=2.8pt];
+  \node[red!70!black, font=\scriptsize, anchor=south east] at (2.94,0.06) {$x^7$};
+\end{tikzpicture}
+\caption{Il primo esercizio della sezione~\ref{sec:es-branch-bound} nel piano $(x_1, x_2)$. La zona colorata è la regione ammissibile del rilassamento, delimitata dalle rette $v_1$ (blu), $v_2$ (arancione) e $x_1 = 1$ (grigia), e i punti neri sono i punti interi ammissibili. Le linee verdi tratteggiate sono i vincoli di branch: $x_2 = 2$ e $x_2 = 3$ per il primo branching, $x_1 = 2$ e $x_1 = 3$ per quello di $P_1$. In rosso le soluzioni dei rilassamenti: quelle frazionarie con il cerchio vuoto, $x^3 = (2, 2)$ con il cerchio semplice e l'ottimo $x^7 = (3, 0)$ con il doppio cerchio.}
+\label{fig:es-bb1-piano}
+\end{figure}
+
+Il problema $P_2$ è inammissibile. Con $x_2 = 3$ il vincolo $v_2$ richiede $x_1 \ge \frac52$, mentre $v_1$ richiede $x_1 \le \frac{16}{7} < \frac52$: la regione ammissibile è vuota. In $P_1$ invece l'ottimo è il vertice in cui $v_1$ incontra la retta $x_2 = 2$:
+\[
+x^1 = \left(\tfrac{18}{7}, 2\right), \qquad UB^1 = \tfrac{54}{7} + 2 = \tfrac{68}{7} \approx 9.71.
+\]
+La variabile di branch è $x_1$, e otteniamo $P_3$, con $x_1 \le 2$, e $P_4$, con $x_1 \ge 3$:
+\begin{itemize}
+    \item $P_3$: l'ottimo è il vertice $x^3 = (2, 2)$, con valore $8$. La soluzione è intera, quindi il nodo si chiude e $8$ diventa l'ottimo corrente.
+    \item $P_4$: l'ottimo è il vertice in cui $v_1$ incontra la retta $x_1 = 3$, ovvero $x^4 = (3, \frac12)$, con $UB^4 = \frac{19}{2} = 9.5$. È maggiore di $8$, quindi il nodo resta aperto.
+\end{itemize}
+Da $P_4$ facciamo branching su $x_2$, con $P_5$ ($x_2 \le 0$) e $P_6$ ($x_2 \ge 1$). Il problema $P_6$ è inammissibile: con $x_1 \ge 3$ e $x_2 \ge 1$ si ha $7x_1 + 2x_2 \ge 23 > 22$. In $P_5$ si ha $x_2 = 0$, e il vincolo $v_1$ dà $x_1 \le \frac{22}{7}$:
+\[
+x^5 = \left(\tfrac{22}{7}, 0\right), \qquad UB^5 = \tfrac{66}{7} \approx 9.43.
+\]
+È ancora maggiore di $8$, quindi facciamo branching su $x_1$, con $P_7$ ($x_1 \le 3$) e $P_8$ ($x_1 \ge 4$). Il problema $P_8$ è inammissibile, perché $7 \cdot 4 = 28 > 22$. In $P_7$ l'unico punto ammissibile è $x^7 = (3, 0)$, con valore $9$: è intero e migliore di $8$, quindi diventa il nuovo ottimo corrente.
+
+Tutti i nodi sono chiusi, quindi la soluzione ottima è $x^* = (3, 0)$, con valore $9$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  nodo/.style={circle, draw=Accent, thick, fill=Accent!8, minimum size=7mm, inner sep=0pt, font=\small},
+  intero/.style={nodo, draw=red!70!black, fill=red!10},
+  ottimo/.style={intero, double, double distance=1.2pt},
+  chiuso/.style={nodo, draw=RuleGray!80!black, fill=RuleGray!25},
+  info/.style={font=\scriptsize, align=center},
+  ramo/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[nodo] (P0) at (0,0) {$P_0$};
+  \node[nodo] (P1) at (-1.8,-1.6) {$P_1$};
+  \node[chiuso] (P2) at (1.8,-1.6) {$P_2$};
+  \node[intero] (P3) at (-3.2,-3.2) {$P_3$};
+  \node[nodo] (P4) at (-0.4,-3.2) {$P_4$};
+  \node[nodo] (P5) at (-1.8,-4.8) {$P_5$};
+  \node[chiuso] (P6) at (1.0,-4.8) {$P_6$};
+  \node[ottimo] (P7) at (-3.2,-6.4) {$P_7$};
+  \node[chiuso] (P8) at (-0.4,-6.4) {$P_8$};
+  \draw (P0) -- node[ramo, left=1pt] {$x_2 \le 2$} (P1);
+  \draw (P0) -- node[ramo, right=1pt] {$x_2 \ge 3$} (P2);
+  \draw (P1) -- node[ramo, left=1pt] {$x_1 \le 2$} (P3);
+  \draw (P1) -- node[ramo, right=1pt] {$x_1 \ge 3$} (P4);
+  \draw (P4) -- node[ramo, left=1pt] {$x_2 \le 0$} (P5);
+  \draw (P4) -- node[ramo, right=1pt] {$x_2 \ge 1$} (P6);
+  \draw (P5) -- node[ramo, left=1pt] {$x_1 \le 3$} (P7);
+  \draw (P5) -- node[ramo, right=1pt] {$x_1 \ge 4$} (P8);
+  \node[info, anchor=west] at (P0.east) {$x^0 = (\frac73, \frac{17}{6})$\\$UB^0 = \frac{59}{6}$};
+  \node[info, anchor=east] at (P1.west) {$x^1 = (\frac{18}{7}, 2)$\\$UB^1 = \frac{68}{7}$};
+  \node[info, anchor=west] at (P2.east) {inammissibile};
+  \node[info, anchor=north] at (P3.south) {$x^3 = (2, 2)$\\$z = 8$};
+  \node[info, anchor=west] at (P4.east) {$x^4 = (3, \frac12)$\\$UB^4 = \frac{19}{2}$};
+  \node[info, anchor=east] at (P5.west) {$x^5 = (\frac{22}{7}, 0)$\\$UB^5 = \frac{66}{7}$};
+  \node[info, anchor=west] at (P6.east) {inammissibile};
+  \node[info, anchor=north] at (P7.south) {$x^7 = (3, 0)$\\$z = 9$};
+  \node[info, anchor=north] at (P8.south) {inammissibile};
+\end{tikzpicture}
+\caption{Albero del branch and bound del primo esercizio della sezione~\ref{sec:es-branch-bound}. Accanto a ogni nodo sono riportati la soluzione del rilassamento e il suo upper bound. La soluzione intera di $P_3$ fa da ottimo corrente finché non si trova quella di $P_7$, che è ottima.}
+\label{fig:es-bb1}
+\end{figure}
+
+\begin{esercizio}
+Risolvere con il branch and bound il problema
+\[
+\begin{aligned}
+&\max\, (x_1 + 3x_2) \\
+&x_1 \ge \tfrac12 \\
+&x_1 + \tfrac75 x_2 \le \tfrac{13}{2} \\
+&{-5x_1} + 3x_2 \le 5 \\
+&x_1,\, x_2 \ge 0 \text{ interi.}
+\end{aligned}
+\]
+\end{esercizio}
+
+\paragraph{Soluzione.}
+L'ottimo del rilassamento $P_0$ è il vertice in cui si incontrano le rette $x_1 + \frac75 x_2 = \frac{13}{2}$ e $-5x_1 + 3x_2 = 5$ (figura~\ref{fig:es-bb2-piano}). Ricavando $x_1 = \frac{13}{2} - \frac75 x_2$ dalla prima e sostituendo nella seconda si ottiene $10x_2 = \frac{75}{2}$, quindi:
+\[
+x^0 = \left(\tfrac54, \tfrac{15}{4}\right), \qquad UB^0 = \tfrac54 + \tfrac{45}{4} = \tfrac{25}{2} = 12.5.
+\]
+Le parti frazionarie sono $\frac14$ e $\frac34$, quindi la variabile di branch è $x_2$, con i figli $P_1$ ($x_2 \le 3$) e $P_2$ ($x_2 \ge 4$). Il problema $P_2$ è inammissibile: con $x_2 \ge 4$ il terzo vincolo richiede $x_1 \ge \frac75$, mentre il secondo richiede $x_1 \le \frac{13}{2} - \frac{28}{5} = \frac{9}{10}$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.9, >=Stealth]
+  % regione ammissibile del rilassamento
+  \fill[Accent!12] (0.5,0) -- (6.5,0) -- (1.25,3.75) -- (0.5,2.5) -- cycle;
+  % assi
+  \draw[->] (-0.3,0) -- (7.4,0) node[right] {$x_1$};
+  \draw[->] (0,-0.3) -- (0,4.7) node[above] {$x_2$};
+  \foreach \t in {1,...,7} \draw (\t,0.05) -- (\t,-0.05) node[below, font=\scriptsize] {$\t$};
+  \foreach \t in {1,...,4} \draw (0.05,\t) -- (-0.05,\t) node[left, font=\scriptsize] {$\t$};
+  % vincoli
+  \draw[black!45, thick] (0.5,-0.3) -- (0.5,4.4);
+  \draw[blue!65!black, very thick] (0.76,4.1) -- (6.92,-0.3);
+  \draw[orange!85!black, very thick] (0.2,2) -- (1.52,4.2);
+  % vincoli di branch
+  \draw[green!45!black, thick, dashed] (0.3,3) -- (3.6,3);
+  \draw[green!45!black, thick, dashed] (0.3,4) -- (3.6,4);
+  \draw[green!45!black, thick, dashed] (2,0) -- (2,3);
+  \draw[green!45!black, thick, dashed] (3,0) -- (3,3);
+  % punti interi ammissibili
+  \foreach \x in {1,2} \foreach \y in {0,...,3} \fill (\x,\y) circle[radius=1.6pt];
+  \foreach \y in {0,1,2} \fill (3,\y) circle[radius=1.6pt];
+  \foreach \p in {(4,0),(4,1),(5,0),(5,1),(6,0)} \fill \p circle[radius=1.6pt];
+  % soluzioni dei rilassamenti
+  \fill[red!70!black] (1.25,3.75) circle[radius=2.2pt];
+  \node[red!70!black, font=\scriptsize, anchor=east] at (1.15,3.7) {$x^0$};
+  \draw[red!70!black, fill=white] (2.3,3) circle[radius=2.2pt];
+  \node[red!70!black, font=\scriptsize, anchor=south west] at (2.38,3.04) {$x^1$};
+  \draw[red!70!black, fill=white] (3,2.5) circle[radius=2.2pt];
+  \node[red!70!black, font=\scriptsize, anchor=west] at (3.1,2.55) {$x^4$};
+  \draw[red!70!black, very thick, double, double distance=0.8pt] (2,3) circle[radius=3.2pt];
+  \node[red!70!black, font=\scriptsize, anchor=north east] at (1.92,2.94) {$x^3$};
+\end{tikzpicture}
+\caption{Il secondo esercizio della sezione~\ref{sec:es-branch-bound} nel piano $(x_1, x_2)$. La zona colorata è la regione ammissibile del rilassamento, delimitata dalle rette $x_1 + \frac75 x_2 = \frac{13}{2}$ (blu), $-5x_1 + 3x_2 = 5$ (arancione) e $x_1 = \frac12$ (grigia), e i punti neri sono i punti interi ammissibili. Le linee verdi tratteggiate sono i vincoli di branch: $x_2 = 3$ e $x_2 = 4$ per il primo branching, $x_1 = 2$ e $x_1 = 3$ per quello di $P_1$. In rosso le soluzioni dei rilassamenti, con l'ottimo intero $x^3 = (2, 3)$ indicato dal doppio cerchio.}
+\label{fig:es-bb2-piano}
+\end{figure}
+
+In $P_1$ l'ottimo è il vertice in cui la retta $x_2 = 3$ incontra $x_1 + \frac75 x_2 = \frac{13}{2}$, ovvero $x^1 = (\frac{23}{10}, 3)$, con $UB^1 = \frac{23}{10} + 9 = \frac{113}{10} = 11.3$. Facciamo branching su $x_1$, con $P_3$ ($x_1 \le 2$) e $P_4$ ($x_1 \ge 3$):
+\begin{itemize}
+    \item $P_3$: l'ottimo è $x^3 = (2, 3)$, con valore $11$. È intero, quindi diventa l'ottimo corrente.
+    \item $P_4$: l'ottimo è il vertice in cui la retta $x_1 = 3$ incontra $x_1 + \frac75 x_2 = \frac{13}{2}$, ovvero $x^4 = (3, \frac52)$, con $UB^4 = \frac{21}{2} = 10.5$.
+\end{itemize}
+L'upper bound di $P_4$ è minore di $11$: nessuna soluzione intera di $P_4$ può superare l'ottimo corrente, quindi il nodo si chiude per bounding. La soluzione ottima è $x^* = (2, 3)$, con valore $11$ (figura~\ref{fig:es-bb2}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  nodo/.style={circle, draw=Accent, thick, fill=Accent!8, minimum size=7mm, inner sep=0pt, font=\small},
+  intero/.style={nodo, draw=red!70!black, fill=red!10},
+  ottimo/.style={intero, double, double distance=1.2pt},
+  chiuso/.style={nodo, draw=RuleGray!80!black, fill=RuleGray!25},
+  info/.style={font=\scriptsize, align=center},
+  ramo/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[nodo] (P0) at (0,0) {$P_0$};
+  \node[nodo] (P1) at (-1.6,-1.6) {$P_1$};
+  \node[chiuso] (P2) at (1.6,-1.6) {$P_2$};
+  \node[ottimo] (P3) at (-2.8,-3.2) {$P_3$};
+  \node[chiuso] (P4) at (-0.4,-3.2) {$P_4$};
+  \draw (P0) -- node[ramo, left=1pt] {$x_2 \le 3$} (P1);
+  \draw (P0) -- node[ramo, right=1pt] {$x_2 \ge 4$} (P2);
+  \draw (P1) -- node[ramo, left=1pt] {$x_1 \le 2$} (P3);
+  \draw (P1) -- node[ramo, right=1pt] {$x_1 \ge 3$} (P4);
+  \node[info, anchor=west] at (P0.east) {$x^0 = (\frac54, \frac{15}{4})$\\$UB^0 = \frac{25}{2}$};
+  \node[info, anchor=east] at (P1.west) {$x^1 = (\frac{23}{10}, 3)$\\$UB^1 = \frac{113}{10}$};
+  \node[info, anchor=west] at (P2.east) {inammissibile};
+  \node[info, anchor=north] at (P3.south) {$x^3 = (2, 3)$\\$z = 11$};
+  \node[info, anchor=north] at (P4.south) {$x^4 = (3, \frac52)$\\$UB^4 = \frac{21}{2}$\\chiuso per bounding};
+\end{tikzpicture}
+\caption{Albero del branch and bound del secondo esercizio della sezione~\ref{sec:es-branch-bound}. Il nodo $P_4$ si chiude per bounding, perché il suo upper bound $\frac{21}{2}$ è minore del valore $11$ della soluzione intera di $P_3$.}
+\label{fig:es-bb2}
+\end{figure}
+
+\begin{esercizio}[Problema dello zaino]
+Risolvere con il branch and bound il problema
+\[
+\begin{aligned}
+&\max\, (12x_1 + 10x_2 + 5x_3) \\
+&5x_1 + 4x_2 + 3x_3 \le 8 \\
+&x_i \in \{0, 1\}, \quad i = 1, 2, 3.
+\end{aligned}
+\]
+\end{esercizio}
+
+\paragraph{Soluzione.}
+Seguiamo la procedura della sezione~\ref{sec:zaino}. Calcoliamo il rapporto profitto/peso di ogni oggetto:
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Oggetto & 1 & 2 & 3 \\
+\midrule
+Profitto & 12 & 10 & 5 \\
+Peso & 5 & 4 & 3 \\
+Profitto/peso & 2.4 & 2.5 & 1.67 \\
+\bottomrule
+\end{tabular}
+\end{center}
+L'ordine di inserimento è quindi $2$, $1$, $3$. Nel rilassamento $P_0$ inseriamo l'oggetto $2$, che occupa $4$ unità di capacità. Ne restano $4$, ma l'oggetto $1$ pesa $5$: ne inseriamo i $\frac45$, ed è la variabile critica. Si ottiene $x^0 = (\frac45, 1, 0)$, con $UB^0 = 12 \cdot \frac45 + 10 = \frac{98}{5} = 19.6$.
+
+Facciamo branching sulla variabile critica $x_1$ (figura~\ref{fig:es-bb3}):
+\begin{itemize}
+    \item $P_1$ ($x_1 = 0$): inseriamo l'oggetto $2$ e poi l'oggetto $3$, con peso totale $7 \le 8$. La soluzione $x^1 = (0, 1, 1)$ è intera, con valore $15$, e diventa l'ottimo corrente.
+    \item $P_2$ ($x_1 = 1$): restano $3$ unità di capacità, e dell'oggetto $2$ ne inseriamo i $\frac34$. Si ottiene $x^2 = (1, \frac34, 0)$, con $UB^2 = 12 + \frac{30}{4} = \frac{39}{2} = 19.5 > 15$.
+\end{itemize}
+Da $P_2$ facciamo branching sulla nuova variabile critica $x_2$. Con $x_2 = 0$ ($P_3$) l'oggetto $3$ entra nelle $3$ unità rimaste, e si ottiene la soluzione intera $x^3 = (1, 0, 1)$, con valore $17$, che diventa il nuovo ottimo corrente. Con $x_2 = 1$ ($P_4$) il peso è già $5 + 4 = 9 > 8$, quindi il nodo è inammissibile.
+
+La soluzione ottima è $x^* = (1, 0, 1)$: si inseriscono gli oggetti $1$ e $3$, con profitto $17$ e peso $8$, che satura lo zaino. L'euristica di Dantzig con l'ordinamento per rapporto si sarebbe invece fermata alla soluzione $(0, 1, 1)$ di $P_1$, con profitto $15$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  nodo/.style={circle, draw=Accent, thick, fill=Accent!8, minimum size=7mm, inner sep=0pt, font=\small},
+  intero/.style={nodo, draw=red!70!black, fill=red!10},
+  ottimo/.style={intero, double, double distance=1.2pt},
+  chiuso/.style={nodo, draw=RuleGray!80!black, fill=RuleGray!25},
+  info/.style={font=\scriptsize, align=center},
+  ramo/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[nodo] (P0) at (0,0) {$P_0$};
+  \node[intero] (P1) at (-1.6,-1.6) {$P_1$};
+  \node[nodo] (P2) at (1.6,-1.6) {$P_2$};
+  \node[ottimo] (P3) at (0.4,-3.2) {$P_3$};
+  \node[chiuso] (P4) at (2.8,-3.2) {$P_4$};
+  \draw (P0) -- node[ramo, left=1pt] {$x_1 = 0$} (P1);
+  \draw (P0) -- node[ramo, right=1pt] {$x_1 = 1$} (P2);
+  \draw (P2) -- node[ramo, left=1pt] {$x_2 = 0$} (P3);
+  \draw (P2) -- node[ramo, right=1pt] {$x_2 = 1$} (P4);
+  \node[info, anchor=west] at (P0.east) {$x^0 = (\frac45, 1, 0)$\\$UB^0 = \frac{98}{5}$};
+  \node[info, anchor=north] at (P1.south) {$x^1 = (0, 1, 1)$\\$z = 15$};
+  \node[info, anchor=west] at (P2.east) {$x^2 = (1, \frac34, 0)$\\$UB^2 = \frac{39}{2}$};
+  \node[info, anchor=north] at (P3.south) {$x^3 = (1, 0, 1)$\\$z = 17$};
+  \node[info, anchor=north] at (P4.south) {inammissibile};
+\end{tikzpicture}
+\caption{Albero del branch and bound del problema dello zaino con tre oggetti. A ogni livello si fissa la variabile critica a $0$ o a $1$.}
+\label{fig:es-bb3}
+\end{figure}
+
+\begin{esercizio}[Problema dello zaino]
+Risolvere con il branch and bound il problema
+\[
+\begin{aligned}
+&\max\, (10x_1 + 8x_2 + 9x_3 + 10x_4 + 10x_5) \\
+&2x_1 + 2x_2 + 3x_3 + 4x_4 + 5x_5 \le 9 \\
+&x_i \in \{0, 1\}, \quad i = 1, \dots, 5.
+\end{aligned}
+\]
+\end{esercizio}
+
+\paragraph{Soluzione.}
+I rapporti profitto/peso sono $5$, $4$, $3$, $2.5$ e $2$: gli oggetti sono già ordinati. Nel rilassamento $P_0$ inseriamo gli oggetti $1$, $2$ e $3$, con peso totale $7$. Restano $2$ unità di capacità, quindi dell'oggetto $4$ ne inseriamo la metà:
+\[
+x^0 = \left(1, 1, 1, \tfrac12, 0\right), \qquad UB^0 = 10 + 8 + 9 + 5 = 32.
+\]
+Facciamo branching sulla variabile critica $x_4$ (figura~\ref{fig:es-bb4}):
+\begin{itemize}
+    \item $P_1$ ($x_4 = 0$): dopo i primi tre oggetti restano $2$ unità, e dell'oggetto $5$ ne inseriamo i $\frac25$. Si ottiene $x^1 = (1, 1, 1, 0, \frac25)$, con $UB^1 = 27 + 4 = 31$.
+    \item $P_2$ ($x_4 = 1$): restano $5$ unità di capacità. Inseriamo gli oggetti $1$ e $2$, e dell'oggetto $3$ ne inseriamo $\frac13$. Si ottiene $x^2 = (1, 1, \frac13, 1, 0)$, con $UB^2 = 10 + 8 + 3 + 10 = 31$.
+\end{itemize}
+Da $P_1$ facciamo branching su $x_5$. Con $x_5 = 0$ ($P_3$) si ottiene la soluzione intera $x^3 = (1, 1, 1, 0, 0)$, con valore $27$. Con $x_5 = 1$ ($P_4$) restano $4$ unità, che bastano per gli oggetti $1$ e $2$: si ottiene la soluzione intera $x^4 = (1, 1, 0, 0, 1)$, con valore $28$, che diventa l'ottimo corrente.
+
+Da $P_2$ facciamo branching su $x_3$:
+\begin{itemize}
+    \item $P_6$ ($x_3 = 1$): restano $9 - 4 - 3 = 2$ unità, che bastano per l'oggetto $1$. Si ottiene la soluzione intera $x^6 = (1, 0, 1, 1, 0)$, con valore $29$, che diventa il nuovo ottimo corrente.
+    \item $P_5$ ($x_3 = 0$): restano $5$ unità. Gli oggetti $1$ e $2$ ne occupano $4$, e dell'oggetto $5$ ne inseriamo $\frac15$. Si ottiene $x^5 = (1, 1, 0, 1, \frac15)$, con $UB^5 = 28 + 2 = 30$.
+\end{itemize}
+L'upper bound di $P_5$ è maggiore di $29$, quindi il nodo resta aperto, e facciamo branching su $x_5$. Con $x_5 = 0$ ($P_7$) si ottiene la soluzione intera $x^7 = (1, 1, 0, 1, 0)$, con valore $28$. Con $x_5 = 1$ ($P_8$) gli oggetti $4$ e $5$ saturano lo zaino, e si ottiene $x^8 = (0, 0, 0, 1, 1)$, con valore $20$. Entrambe sono peggiori dell'ottimo corrente.
+
+Tutti i nodi sono chiusi, quindi la soluzione ottima è $x^* = (1, 0, 1, 1, 0)$: si inseriscono gli oggetti $1$, $3$ e $4$, con profitto $29$ e peso $9$. Notiamo che l'euristica di Dantzig con l'ordinamento per rapporto avrebbe dato $(1, 1, 1, 0, 0)$, con profitto $27$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[>=Stealth,
+  nodo/.style={circle, draw=Accent, thick, fill=Accent!8, minimum size=7mm, inner sep=0pt, font=\small},
+  intero/.style={nodo, draw=red!70!black, fill=red!10},
+  ottimo/.style={intero, double, double distance=1.2pt},
+  chiuso/.style={nodo, draw=RuleGray!80!black, fill=RuleGray!25},
+  info/.style={font=\scriptsize, align=center},
+  ramo/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[nodo] (P0) at (0,0) {$P_0$};
+  \node[nodo] (P1) at (-3.4,-1.6) {$P_1$};
+  \node[nodo] (P2) at (3.4,-1.6) {$P_2$};
+  \node[intero] (P3) at (-5.0,-3.2) {$P_3$};
+  \node[intero] (P4) at (-2.2,-3.2) {$P_4$};
+  \node[nodo] (P5) at (2.0,-3.2) {$P_5$};
+  \node[ottimo] (P6) at (5.0,-3.2) {$P_6$};
+  \node[intero] (P7) at (0.6,-4.8) {$P_7$};
+  \node[intero] (P8) at (3.4,-4.8) {$P_8$};
+  \draw (P0) -- node[ramo, above left=0pt] {$x_4 = 0$} (P1);
+  \draw (P0) -- node[ramo, above right=0pt] {$x_4 = 1$} (P2);
+  \draw (P1) -- node[ramo, left=1pt] {$x_5 = 0$} (P3);
+  \draw (P1) -- node[ramo, right=1pt] {$x_5 = 1$} (P4);
+  \draw (P2) -- node[ramo, left=1pt] {$x_3 = 0$} (P5);
+  \draw (P2) -- node[ramo, right=1pt] {$x_3 = 1$} (P6);
+  \draw (P5) -- node[ramo, left=1pt] {$x_5 = 0$} (P7);
+  \draw (P5) -- node[ramo, right=1pt] {$x_5 = 1$} (P8);
+  \node[info, anchor=west] at (P0.east) {$x^0 = (1, 1, 1, \frac12, 0)$\\$UB^0 = 32$};
+  \node[info, anchor=east] at (P1.west) {$x^1 = (1, 1, 1, 0, \frac25)$\\$UB^1 = 31$};
+  \node[info, anchor=west] at (P2.east) {$x^2 = (1, 1, \frac13, 1, 0)$\\$UB^2 = 31$};
+  \node[info, anchor=north] at (P3.south) {$x^3 = (1, 1, 1, 0, 0)$\\$z = 27$};
+  \node[info, anchor=north] at (P4.south) {$x^4 = (1, 1, 0, 0, 1)$\\$z = 28$};
+  \node[info, anchor=east] at (P5.west) {$x^5 = (1, 1, 0, 1, \frac15)$\\$UB^5 = 30$};
+  \node[info, anchor=north] at (P6.south) {$x^6 = (1, 0, 1, 1, 0)$\\$z = 29$};
+  \node[info, anchor=north] at (P7.south) {$x^7 = (1, 1, 0, 1, 0)$\\$z = 28$};
+  \node[info, anchor=north] at (P8.south) {$x^8 = (0, 0, 0, 1, 1)$\\$z = 20$};
+\end{tikzpicture}
+\caption{Albero del branch and bound del problema dello zaino con cinque oggetti. La soluzione intera di $P_6$, con valore $29$, non basta a chiudere $P_5$, il cui upper bound vale $30$: servono altri due nodi, $P_7$ e $P_8$, per dimostrare che $P_6$ è ottima.}
+\label{fig:es-bb4}
+\end{figure}
+
 \section*{Riferimenti}
 Il materiale visto in questa appendice comprende:
 \begin{itemize}
-    \item Materiale visto a lezione (esercitazioni del 5, 12 e 26 ottobre e del 9 e 23 novembre 2026, esercizi delle lezioni del 6, 13 e 16 novembre 2026).
+    \item Materiale visto a lezione (esercitazioni del 5, 12 e 26 ottobre e del 9, 23 e 30 novembre 2026, esercizi delle lezioni del 6, 13 e 16 novembre 2026).
     \item Dispensa del corso \emph{Introduzione all'ottimizzazione}, sezione 4.3 (modelli di trasporto).
-    \item Dispensa del corso \emph{Metodi risolutivi per PLI}, sezione 1.2 (piani di taglio di Gomory).
+    \item Dispensa del corso \emph{Metodi risolutivi per PLI}, sezioni 1.2, 2 e 3 (piani di taglio di Gomory, branch and bound e branch and bound per il problema dello zaino).
 \end{itemize}

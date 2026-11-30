@@ -424,10 +424,229 @@ ovvero proprio il taglio intero. Come mostra la figura~\ref{fig:gomory}, il tagl
 \label{fig:gomory}
 \end{figure}
 
+\section{Il metodo del branch and bound}\label{sec:branch-bound}
+Il metodo del \textbf{branch and bound} (ramifica e limita) si basa sull'idea di partizionare la regione ammissibile di un problema di PLI in modo ricorsivo. La ricerca della soluzione ottima si riconduce alla risoluzione di una serie di problemi sugli insiemi della partizione, che sono più facili da risolvere perché più vincolati. Il metodo esclude interi sottoinsiemi che non possono contenere la soluzione ottima, senza enumerarne esplicitamente i punti, e segue uno schema ad albero che tiene traccia dei sottoproblemi.
+
+Consideriamo il problema (PLI) con regione ammissibile $X$, e supponiamo di dividere $X$ in sottoinsiemi:
+\[
+X = X_1 \cup X_2 \cup \dots \cup X_l.
+\]
+Il valore ottimo di (PLI) è allora il migliore tra i valori ottimi dei sottoproblemi:
+\[
+\min_{x \in X} c^T x = \min_{k = 1, \dots, l} \ \min_{x \in X_k} c^T x
+\]
+dove ogni sottoproblema ha la stessa funzione obiettivo di (PLI), ma una regione ammissibile più piccola. Nella pratica si parte dalla regione ammissibile del rilassamento (lineare o di altro tipo) e si partizionano ricorsivamente i sottoinsiemi individuati.
+
+\paragraph{Esempio.}
+Consideriamo il problema
+\[
+\begin{aligned}
+&\min\, (x_1 - 3x_2) \\
+&{-2x_1} + 5x_2 \le 10 \\
+&6x_1 + 5x_2 \le 30 \\
+&x_1,\, x_2 \ge 0 \text{ interi.}
+\end{aligned}
+\]
+
+Indichiamo con $P_0$ il suo rilassamento lineare e con $P^0$ il poliedro corrispondente. La direzione di decrescita della funzione obiettivo è $d = (-1, 3)^T$, e l'ottimo del rilassamento è il vertice in cui si incontrano le due rette, $x^0 = (\frac52, 3)$, con valore $z^0 = \frac52 - 9 = -\frac{13}{2}$. La componente $x_1 = \frac52$ non è intera, quindi dividiamo il poliedro in tre parti (figura~\ref{fig:bb-esempio}):
+\[
+P^0 = P^0_1 \cup P^0_2 \cup P^0_3
+\]
+dove $P^0_1 = P^0 \cap \{x_1 \le 2\}$, $P^0_2 = P^0 \cap \{2 < x_1 < 3\}$ e $P^0_3 = P^0 \cap \{x_1 \ge 3\}$.
+
+La striscia $P^0_2$ non contiene punti interi, quindi si può scartare. Restano i due sottoproblemi $P_1$ e $P_3$, che hanno la stessa funzione obiettivo e regione ammissibile $P^0_1$ e $P^0_3$\footnote{I nomi dei sottoproblemi seguono quelli della partizione: $P_2$ manca perché corrisponde alla striscia scartata.}. Risolvendoli si ottiene:
+\begin{itemize}
+    \item $P_1$: l'ottimo è il vertice in cui la retta $x_1 = 2$ incontra $-2x_1 + 5x_2 = 10$, ovvero $x^1 = (2, \frac{14}{5})$, con valore $z^1 = 2 - \frac{42}{5} = -\frac{32}{5}$.
+    \item $P_3$: l'ottimo è il vertice in cui la retta $x_1 = 3$ incontra $6x_1 + 5x_2 = 30$, ovvero $x^3 = (3, \frac{12}{5})$, con valore $z^3 = 3 - \frac{36}{5} = -\frac{21}{5}$.
+\end{itemize}
+Nessuna delle due soluzioni è intera. Continuiamo da $P_1$, che ha il valore migliore: la componente $x_2 = \frac{14}{5}$ non è intera, quindi generiamo i sottoproblemi $P_4$, con il vincolo $x_2 \le 2$, e $P_5$, con il vincolo $x_2 \ge 3$. Il problema $P_5$ è inammissibile: con $x_1 \ge 0$ il primo vincolo dà $5x_2 \le 10 + 2x_1 \le 14$, ovvero $x_2 \le \frac{14}{5} < 3$. Il problema $P_4$ invece ha ottimo $x^4 = (0, 2)$, con valore $z^4 = -6$, ed è intero.
+
+Resta $P_3$, ma non serve esplorarlo: ogni punto intero di $P_3$ ha valore almeno $z^3 = -\frac{21}{5}$, che è peggiore di $-6$. La soluzione ottima è quindi $x^* = (0, 2)$, con valore $-6$.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{0.42\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.62, >=Stealth]
+  % poliedro del rilassamento e striscia scartata
+  \fill[Accent!12] (0,0) -- (5,0) -- (2.5,3) -- (0,2) -- cycle;
+  \fill[RuleGray!45] (2,0) -- (3,0) -- (3,2.4) -- (2.5,3) -- (2,2.8) -- cycle;
+  % assi
+  \draw[->] (-0.3,0) -- (5.7,0) node[right] {$x_1$};
+  \draw[->] (0,-0.3) -- (0,3.7) node[above] {$x_2$};
+  \foreach \t in {1,...,5} \draw (\t,0.06) -- (\t,-0.06);
+  \foreach \t in {1,2,3} \draw (0.06,\t) -- (-0.06,\t);
+  % vincoli
+  \draw[blue!65!black, very thick] (-0.3,1.88) -- (3.3,3.32);
+  \draw[orange!85!black, very thick] (1.9,3.72) -- (5.3,-0.36);
+  % vincoli di branch
+  \draw[green!45!black, thick, dashed] (2,-0.2) -- (2,3.5);
+  \draw[green!45!black, thick, dashed] (3,-0.2) -- (3,3.5);
+  \node[font=\scriptsize] at (1,-0.5) {$P^0_1$};
+  \node[font=\scriptsize] at (2.5,-0.5) {$P^0_2$};
+  \node[font=\scriptsize] at (4,-0.5) {$P^0_3$};
+  % punti interi ammissibili
+  \foreach \x in {0,...,3} \foreach \y in {0,1,2} \fill (\x,\y) circle[radius=1.6pt];
+  \foreach \p in {(4,0),(4,1),(5,0)} \fill \p circle[radius=1.6pt];
+  % soluzioni dei rilassamenti
+  \fill[red!70!black] (2.5,3) circle[radius=2pt];
+  \node[red!70!black, font=\scriptsize, anchor=south west] at (2.5,3.14) {$x^0$};
+  \draw[red!70!black, fill=white] (2,2.8) circle[radius=2pt];
+  \node[red!70!black, font=\scriptsize, anchor=south east] at (1.95,2.85) {$x^1$};
+  \draw[red!70!black, fill=white] (3,2.4) circle[radius=2pt];
+  \node[red!70!black, font=\scriptsize, anchor=west] at (3.1,2.45) {$x^3$};
+  \draw[red!70!black, very thick] (0,2) circle[radius=4pt];
+  \node[red!70!black, font=\scriptsize, anchor=east] at (-0.2,2) {$x^4$};
+\end{tikzpicture}
+\end{minipage}%
+\hfill
+\begin{minipage}[c]{0.56\textwidth}
+\centering
+\begin{tikzpicture}[>=Stealth,
+  nodo/.style={circle, draw=Accent, thick, fill=Accent!8, minimum size=7mm, inner sep=0pt, font=\small},
+  intero/.style={nodo, draw=red!70!black, fill=red!10},
+  chiuso/.style={nodo, draw=RuleGray!80!black, fill=RuleGray!25},
+  info/.style={font=\scriptsize, align=center},
+  ramo/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+  \node[nodo] (P0) at (0,0) {$P_0$};
+  \node[nodo] (P1) at (-1.5,-1.7) {$P_1$};
+  \node[chiuso] (P3) at (1.5,-1.7) {$P_3$};
+  \node[intero] (P4) at (-2.4,-3.4) {$P_4$};
+  \node[chiuso] (P5) at (-0.6,-3.4) {$P_5$};
+  \draw (P0) -- node[ramo, left=1pt] {$x_1 \le 2$} (P1);
+  \draw (P0) -- node[ramo, right=1pt] {$x_1 \ge 3$} (P3);
+  \draw (P1) -- node[ramo, left=1pt] {$x_2 \le 2$} (P4);
+  \draw (P1) -- node[ramo, right=1pt] {$x_2 \ge 3$} (P5);
+  \node[info, anchor=west] at (P0.east) {$x^0 = (\frac52, 3)$\\$z^0 = -\frac{13}{2}$};
+  \node[info, anchor=east] at (P1.west) {$x^1 = (2, \frac{14}{5})$\\$z^1 = -\frac{32}{5}$};
+  \node[info, anchor=west] at (P3.east) {$x^3 = (3, \frac{12}{5})$\\$z^3 = -\frac{21}{5}$\\chiuso per bounding};
+  \node[info, anchor=north] at (P4.south) {$x^4 = (0, 2)$\\$z^4 = -6$};
+  \node[info, anchor=north] at (P5.south) {inammissibile};
+\end{tikzpicture}
+\end{minipage}
+\caption{L'esempio della sezione~\ref{sec:branch-bound}. A sinistra il poliedro $P^0$ del rilassamento, delimitato dalle rette $-2x_1 + 5x_2 = 10$ (blu) e $6x_1 + 5x_2 = 30$ (arancione). I vincoli di branch $x_1 \le 2$ e $x_1 \ge 3$ (verdi) scartano la striscia grigia $P^0_2$, che non contiene punti interi, e in rosso sono indicate le soluzioni dei rilassamenti. A destra l'albero dei sottoproblemi: $P_4$ ha soluzione intera, $P_5$ è inammissibile e $P_3$ si chiude perché il suo valore è peggiore di quello di $P_4$.}
+\label{fig:bb-esempio}
+\end{figure}
+
+\subsection{Branching e bounding}
+Il metodo si basa su due operazioni:
+\begin{itemize}
+    \item \textbf{Bounding}: permette di ottenere un lower bound del valore ottimo della funzione obiettivo in ogni sottoproblema. Tipicamente si ottiene con il rilassamento lineare.
+    \item \textbf{Branching}: determina la partizione della regione ammissibile, ovvero i sottoproblemi da risolvere.
+\end{itemize}
+
+Vediamo il branching nel caso generale. Dato il problema (PLI) $\min c^T x$, con $Ax \ge b$, $x \ge 0$ e $x$ intero, consideriamo il suo rilassamento lineare $P_0$. Sia $x^0$ la soluzione di $P_0$, e sia $x^0_h$ una sua componente frazionaria, che prende il nome di \textbf{variabile di branch}. Si generano quindi i \textbf{problemi figli}:
+\[
+(P_1) \quad
+\begin{aligned}
+&\min c^T x \\
+&Ax \ge b \\
+&x_h \le \lfloor x^0_h \rfloor \\
+&x \ge 0
+\end{aligned}
+\qquad\qquad
+(P_2) \quad
+\begin{aligned}
+&\min c^T x \\
+&Ax \ge b \\
+&x_h \ge \lceil x^0_h \rceil \\
+&x \ge 0
+\end{aligned}
+\]
+dove $\lfloor x^0_h \rfloor$ e $\lceil x^0_h \rceil$ sono le approssimazioni per difetto e per eccesso di $x^0_h$.
+
+Il problema $P_0$ si dice \textbf{padre}, e il vincolo aggiunto a ogni figlio si dice \textbf{vincolo di branch}. Nessun punto intero va perso, perché un valore intero di $x_h$ soddisfa sempre uno dei due vincoli. La soluzione $x^0$ invece viene esclusa da entrambi i figli.
+
+Il branching è tipicamente binario, come in questo caso, ma in generale un nodo può generare $n \ge 2$ figli. Se la soluzione del rilassamento ha più componenti frazionarie, si sceglie come variabile di branch quella con parte frazionaria maggiore, oppure quella con il coefficiente maggiore nella funzione obiettivo.
+
+Il lower bound di un nodo padre è sempre minore o uguale del lower bound di un nodo figlio. La regione ammissibile del figlio è infatti contenuta in quella del padre, e minimizzare su un insieme più piccolo non può dare un valore più basso. Scendendo nell'albero i bound peggiorano, e si avvicinano al valore ottimo intero.
+
+\subsection{Criteri di chiusura}
+Un nodo si \textbf{chiude}, ovvero non viene più ramificato, in tre casi:
+\begin{itemize}
+    \item \textbf{Inammissibilità}: il rilassamento del nodo è inammissibile, ad esempio perché il vincolo di branch è incompatibile con i vincoli precedenti.
+    \item \textbf{Soluzione intera}: la soluzione del rilassamento è intera. Se è migliore della migliore soluzione intera trovata fino a quel momento, detta \textbf{ottimo corrente}, ne prende il posto.
+    \item \textbf{Bounding}: il lower bound del nodo è peggiore (cioè maggiore o uguale) del valore dell'ottimo corrente. Nessuna soluzione intera del nodo può quindi migliorarlo.
+\end{itemize}
+I criteri di chiusura permettono di evitare l'enumerazione esplicita di tutte le soluzioni intere. Nell'esempio, $P_5$ si chiude per inammissibilità, $P_4$ per soluzione intera e $P_3$ per bounding.
+
+\subsection{Regole di esplorazione dell'albero}
+Le regole di esplorazione stabiliscono l'ordine in cui visitare i nodi aperti:
+\begin{itemize}
+    \item \textbf{Profondità} (depth first): si esplora il primo figlio di ogni nodo, fino a raggiungere un nodo chiuso, e poi si risale verso la radice fino al primo nodo con un figlio ancora da esplorare. Ci sono pochi nodi aperti contemporaneamente, quindi serve poca memoria, ma si risolvono molti problemi.
+    \item \textbf{Best bound} (o best first): si esplora il nodo aperto con il lower bound migliore. Aumenta il numero di nodi aperti da esplorare, ma si risolvono meno problemi, e la chiusura per bound diventa più facile.
+    \item \textbf{Regola mista}: si fissa il numero massimo di nodi aperti e si procede con il best bound. Raggiunto il numero massimo di nodi aperti, si procede in profondità.
+\end{itemize}
+Nell'esempio abbiamo seguito il best bound: tra $P_1$ e $P_3$ abbiamo esplorato $P_1$, che aveva il lower bound migliore.
+
+\begin{osservazione}[Problemi di massimo]
+Per un problema di massimo i ruoli si invertono. I nodi danno un \textbf{upper bound} per il valore ottimo della funzione obiettivo, mentre una soluzione intera nota dà un lower bound. Un nodo si chiude per bounding se il suo upper bound è minore o uguale del valore dell'ottimo corrente, e con il best bound si esplora il nodo con l'upper bound maggiore.
+\end{osservazione}
+
+\section{Forme di rilassamento}\label{sec:rilassamenti}
+Il bounding si basa su un rilassamento del problema, ovvero su un problema più facile il cui valore ottimo non supera quello del problema di partenza. Il rilassamento lineare non è l'unico:
+\begin{enumerate}
+    \item \textbf{Eliminazione dei vincoli}: si eliminano i vincoli difficili del problema. La regione ammissibile si allarga, quindi il valore ottimo non può crescere. È quello che si fa con il rilassamento lineare, eliminando il vincolo di interezza.
+    \item \textbf{Funzione obiettivo modificata}: dato il problema $\min \{f(x) : x \in X\}$, supponiamo di conoscere una funzione $g$ con $g(x) \le f(x)$ per ogni $x \in X$. Il valore ottimo di $\min \{g(x) : x \in X\}$ è allora un lower bound per quello del problema di partenza.
+    \item \textbf{Rilassamento lagrangiano}: è un misto dei due precedenti, e lo vediamo più in dettaglio.
+\end{enumerate}
+
+Consideriamo un problema di PLI in cui i vincoli si dividono in vincoli \textbf{difficili} $Ax \le b$, che rendono il problema complicato da risolvere, e vincoli facili $Dx \le d$:
+\[
+\min c^T x, \quad Ax \le b, \quad Dx \le d, \quad x \ge 0, \quad x \in \mathbb{Z}^n.
+\]
+
+Il \textbf{rilassamento lagrangiano} elimina i vincoli difficili e li aggiunge alla funzione obiettivo, pesati con dei moltiplicatori $\lambda \ge 0$:
+\[
+L(\lambda) = \min \left\{ c^T x + \lambda^T (Ax - b) : Dx \le d,\ x \ge 0,\ x \in \mathbb{Z}^n \right\}
+\]
+dove $\lambda \in \mathbb{R}^m$ è il vettore dei \textbf{moltiplicatori di Lagrange}, uno per ogni vincolo difficile.
+
+Per ogni $\lambda \ge 0$, $L(\lambda)$ è un lower bound per il problema di partenza. Infatti in ogni punto ammissibile si ha $Ax - b \le 0$, quindi $\lambda^T (Ax - b) \le 0$ e la funzione modificata non supera $c^T x$. Inoltre il minimo è calcolato su un insieme più grande, perché i vincoli $Ax \le b$ sono stati eliminati.
+
+Il lower bound migliore si ottiene risolvendo il \textbf{duale lagrangiano}:
+\[
+\max_{\lambda \ge 0} L(\lambda).
+\]
+Si dimostra che il valore ottimo del duale lagrangiano è maggiore o uguale di quello del rilassamento continuo. Il rilassamento lagrangiano dà quindi un lower bound più stringente, ovvero più vicino all'ottimo del problema intero.
+
+\section{Il problema dello zaino}\label{sec:zaino}
+Sia $E = \{1, \dots, n\}$ un insieme di oggetti, ognuno con un profitto $p_i$ e un peso $w_i$, entrambi interi positivi, e sia $C$ un intero positivo che rappresenta la capacità dello zaino. Vogliamo sapere quali oggetti inserire nello zaino per massimizzare il profitto, rispettando la capacità. Il \textbf{problema dello zaino} (knapsack problem) si formula come:
+\[
+\max \sum_{i=1}^{n} p_i x_i, \quad \sum_{i=1}^{n} w_i x_i \le C, \quad x_i \in \{0, 1\}, \quad i = 1, \dots, n
+\]
+dove $x_i = 1$ se l'oggetto $i$ è nello zaino e $x_i = 0$ altrimenti.
+
+\paragraph{Euristica di Dantzig.}
+Un primo metodo, approssimato, consiste nell'ordinare gli oggetti e inserirli uno alla volta. Se un oggetto non può essere inserito si passa al successivo, finché non vengono visitati tutti o la capacità si satura. Il risultato dipende dall'ordinamento:
+\begin{itemize}
+    \item \textbf{Peso crescente}: si inseriscono molti oggetti.
+    \item \textbf{Profitto decrescente}: si inseriscono gli oggetti di maggior valore.
+    \item \textbf{Rapporto profitto/peso decrescente}: è il criterio migliore, perché tiene conto sia del profitto sia del peso.
+\end{itemize}
+L'euristica dà una soluzione ammissibile, ma non necessariamente ottima. Il suo valore è comunque un lower bound per il valore ottimo, utile per chiudere i nodi nel branch and bound.
+
+\paragraph{Branch and bound.}
+Il metodo esatto è il branch and bound, con il rilassamento lineare per il bounding:
+\[
+\max \sum_{i=1}^{n} p_i x_i, \quad \sum_{i=1}^{n} w_i x_i \le C, \quad 0 \le x_i \le 1, \quad i = 1, \dots, n.
+\]
+
+Il rilassamento si risolve senza il simplesso. Si ordinano gli oggetti per rapporto profitto/peso decrescente:
+\[
+\frac{p_1}{w_1} \ge \frac{p_2}{w_2} \ge \dots \ge \frac{p_n}{w_n}
+\]
+e li si inserisce uno alla volta. Sia $h$ il primo oggetto che non può stare tutto nello zaino. Gli oggetti da $1$ a $h - 1$ si inseriscono interamente, dell'oggetto $h$ si inserisce la parte che esaurisce la capacità, e gli altri restano fuori:
+\[
+x_1 = \dots = x_{h-1} = 1, \qquad x_h = \frac{C - \sum_{i=1}^{h-1} w_i}{w_h}, \qquad x_{h+1} = \dots = x_n = 0.
+\]
+
+La variabile $x_h$ è una frazione compresa tra $0$ e $1$, si dice \textbf{variabile critica} ed è la variabile di branch. Il branching è binario: un figlio fissa $x_h = 0$ (l'oggetto $h$ resta fuori) e l'altro $x_h = 1$ (l'oggetto $h$ entra nello zaino). In ogni figlio si risolve di nuovo il rilassamento con le variabili fissate, sempre inserendo gli oggetti in ordine di rapporto. Due esempi completi si trovano negli esercizi della sezione~\ref{sec:es-branch-bound}.
+
 \section*{Riferimenti}
 Il materiale visto in questo capitolo comprende:
 \begin{itemize}
-    \item Materiale visto a lezione (20 e 23 novembre 2026).
-    \item Dispensa del corso \emph{Programmazione lineare intera}, sezioni 1--5 (definizione, relazioni tra PLI e PL, formulazioni equivalenti, problemi ideali e matrici totalmente unimodulari).
-    \item Dispensa del corso \emph{Metodi risolutivi per PLI}, sezioni 1.1--1.2 (metodi di taglio e piani di taglio di Gomory).
+    \item Materiale visto a lezione (20, 23 e 27 novembre 2026).
+    \item Dispensa del corso \emph{Programmazione lineare intera}, sezioni 1--5 (definizione, problema dello zaino, relazioni tra PLI e PL, formulazioni equivalenti, problemi ideali e matrici totalmente unimodulari).
+    \item Dispensa del corso \emph{Metodi risolutivi per PLI}, sezioni 1--3 (metodi di taglio, piani di taglio di Gomory, branch and bound, calcolo del lower bound e branch and bound per il problema dello zaino).
 \end{itemize}
