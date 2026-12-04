@@ -1,0 +1,680 @@
+\chapter{Programmazione non lineare}\label{ch:pnl}
+La programmazione lineare si fonda sull'ipotesi che tutte le funzioni del problema, obiettivo e vincoli, siano lineari. Esistono però molti casi in cui questa ipotesi non vale:
+\begin{itemize}
+    \item \textbf{Problemi di produzione} con un prezzo di vendita che dipende in modo non lineare dalla quantità prodotta.
+    \item \textbf{Problemi di trasporto} in cui il costo di trasporto varia a seconda della quantità trasportata.
+    \item \textbf{Problema del portafoglio titoli}, in cui il rischio è una funzione non lineare delle quote investite.
+\end{itemize}
+Alcuni problemi non lineari si possono comunque linearizzare, e quindi trattare come problemi di PL. Negli altri casi servono gli strumenti di questo capitolo: le \textbf{condizioni di ottimalità}, che permettono di riconoscere un punto di minimo, e gli \textbf{algoritmi}, che permettono di calcolarlo.
+
+\section{Il problema di programmazione non lineare}\label{sec:pnl}
+Un problema di \textbf{programmazione non lineare} (PNL) si presenta nella forma:
+\[
+\min_{x \in X} f(x)
+\]
+dove $f : \mathbb{R}^n \to \mathbb{R}$ è la funzione obiettivo e $X \subseteq \mathbb{R}^n$ è la regione ammissibile.
+
+Come nella sezione~\ref{sec:definizioni}, il problema si dice \textbf{non vincolato} se $X = \mathbb{R}^n$ e \textbf{vincolato} se $X \subset \mathbb{R}^n$. Un problema vincolato si scrive:
+\[
+\begin{aligned}
+&\min f(x) \\
+&g(x) \le 0 \\
+&h(x) = 0 \\
+&x \in X \subseteq \mathbb{R}^n
+\end{aligned}
+\]
+dove $g : \mathbb{R}^n \to \mathbb{R}^m$ e $h : \mathbb{R}^n \to \mathbb{R}^p$ raccolgono gli $m$ vincoli di disuguaglianza $g_i(x) \le 0$ e i $p$ vincoli di uguaglianza $h_j(x) = 0$. Le funzioni $g$ e $h$ si dicono \textbf{funzioni vincolari}, mentre il vincolo $x \in X$ si dice \textbf{vincolo d'insieme}. Si pone sempre $p \le n$: con più vincoli di uguaglianza che variabili, l'insieme ammissibile rischia di essere vuoto, oppure alcuni vincoli sono ridondanti.
+
+Due classi di problemi hanno un nome particolare.
+
+\begin{definizione}[Vincoli lineari e ottimizzazione quadratica]
+Un problema si dice \textbf{con vincoli lineari} se le funzioni $g_i(x)$, $i = 1, \dots, m$, e $h_j(x)$, $j = 1, \dots, p$, sono lineari. Si dice di \textbf{ottimizzazione quadratica} se inoltre la funzione obiettivo $f(x)$ è quadratica.
+\end{definizione}
+
+\begin{definizione}[Vincolo attivo]
+Data una soluzione ammissibile $x$, un vincolo $g_i$ si dice \textbf{attivo} in $x$ se è soddisfatto come uguaglianza, ovvero $g_i(x) = 0$. Altrimenti si dice \textbf{inattivo} in $x$.
+\end{definizione}
+
+\paragraph{Esempio.}
+Consideriamo il problema
+\[
+\min\, (x_1 - 2)^2 + (x_2 - 1)^2, \quad x_1 + x_2 \le 2.
+\]
+La funzione obiettivo è quadratica e l'unico vincolo, $g_1(x) = x_1 + x_2 - 2 \le 0$, è lineare: è quindi un problema di ottimizzazione quadratica. Nel punto $(1, 1)$ il vincolo è attivo, perché $g_1(1, 1) = 0$, mentre nel punto $(0, 0)$ è inattivo, perché $g_1(0, 0) = -2 < 0$. Lo risolveremo nella sezione~\ref{sec:kkt}.
+
+Le definizioni di ottimo globale, locale e locale stretto sono quelle della sezione~\ref{sec:definizioni}. Nella PL ogni ottimo locale è anche globale, ma nella PNL non è più così. Nell'esempio della funzione $x^3 - 3x$ sull'intervallo $[-3, 3]$, ad esempio, il punto $x = 1$ è un minimo locale ma non globale. Gli algoritmi di PNL non sono in grado di distinguere tra un minimo locale e uno globale, quindi è importante capire sotto quali condizioni un minimo locale è anche globale. La risposta passa per la convessità, che richiede però qualche richiamo di analisi.
+
+\section{Richiami di analisi}\label{sec:richiami-analisi}
+\begin{definizione}[Gradiente]
+Data una funzione $f : \mathbb{R}^n \to \mathbb{R}$, l'insieme delle $n$ derivate parziali calcolate in un punto $x^* = (x^*_1, \dots, x^*_n)$ forma un vettore, detto \textbf{gradiente} di $f$ in $x^*$:
+\[
+\nabla f(x^*)^T = \left( \frac{\partial f}{\partial x_1}(x^*), \dots, \frac{\partial f}{\partial x_n}(x^*) \right).
+\]
+\end{definizione}
+
+Se le derivate parziali sono continue, la funzione è differenziabile, e si dice di classe $C^1$.
+
+\begin{definizione}[Matrice hessiana]
+Se $f$ ha derivate parziali seconde $f_{x_i x_j} = \frac{\partial^2 f}{\partial x_i \partial x_j}$ nel punto $x^*$, la \textbf{matrice hessiana} di $f$ in $x^*$ è la matrice quadrata $n \times n$ che le raccoglie:
+\[
+H(x^*) = \begin{pmatrix}
+f_{x_1 x_1}(x^*) & f_{x_1 x_2}(x^*) & \cdots & f_{x_1 x_n}(x^*) \\
+f_{x_2 x_1}(x^*) & f_{x_2 x_2}(x^*) & \cdots & f_{x_2 x_n}(x^*) \\
+\vdots & \vdots & \ddots & \vdots \\
+f_{x_n x_1}(x^*) & f_{x_n x_2}(x^*) & \cdots & f_{x_n x_n}(x^*)
+\end{pmatrix}.
+\]
+\end{definizione}
+
+Se le derivate seconde sono continue, l'ordine di derivazione non conta\footnote{È il teorema di Schwarz: $f_{x_i x_j} = f_{x_j x_i}$ per ogni $i$ e $j$.}, quindi l'hessiana è simmetrica.
+
+\paragraph{Esempio.}
+Per la funzione $f(x_1, x_2) = x_1^2 + x_1 x_2 + 2x_2^2 - 4x_1$ si ha:
+\[
+\nabla f(x)^T = (2x_1 + x_2 - 4,\ x_1 + 4x_2), \qquad
+H(x) = \begin{pmatrix} 2 & 1 \\ 1 & 4 \end{pmatrix}.
+\]
+Ad esempio, nell'origine il gradiente vale $(-4, 0)$. La funzione è quadratica, quindi l'hessiana non dipende dal punto.
+
+\begin{definizione}[Matrice semidefinita e definita positiva]
+Una matrice $A$ di ordine $n \times n$ si dice \textbf{semidefinita positiva} se $d^T A d \ge 0$ per ogni $d \in \mathbb{R}^n$, e \textbf{definita positiva} se $d^T A d > 0$ per ogni $d \in \mathbb{R}^n \setminus \{0\}$.
+\end{definizione}
+
+Allo stesso modo $A$ si dice (semi)definita negativa se $-A$ è (semi)definita positiva, e \textbf{indefinita} se $d^T A d$ assume sia valori positivi sia valori negativi. Verificare la definizione per ogni $d$ non è pratico, e per le matrici simmetriche si usa un criterio basato sui \textbf{minori principali}, ovvero i determinanti delle sottomatrici che si ottengono tenendo le stesse righe e le stesse colonne.
+
+\begin{teorema}[Sylvester]\label{teo:sylvester}
+Sia $A$ una matrice simmetrica $n \times n$, e siano $d_k$, $k = 1, \dots, n$, i minori principali ottenuti considerando solo le prime $k$ righe e colonne (minori nord-ovest). Allora:
+\begin{itemize}
+    \item $A$ è definita positiva se e solo se $d_k > 0$ per ogni $k$.
+    \item $A$ è semidefinita positiva se e solo se \emph{tutti} i minori principali, compresi quelli che non sono nord-ovest, sono $\ge 0$.
+    \item $A$ è definita (semidefinita) negativa se e solo se $-A$ è definita (semidefinita) positiva.
+\end{itemize}
+\end{teorema}
+
+\paragraph{Esempio.}
+L'hessiana dell'esempio precedente ha minori nord-ovest $d_1 = 2 > 0$ e $d_2 = 2 \cdot 4 - 1 \cdot 1 = 7 > 0$, quindi è definita positiva. Per la semidefinitezza invece i minori nord-ovest non bastano. La matrice
+\[
+A = \begin{pmatrix} 0 & 0 \\ 0 & -1 \end{pmatrix}
+\]
+ha minori nord-ovest $0$ e $0$, entrambi $\ge 0$, ma non è semidefinita positiva: con $d = (0, 1)$ si ha $d^T A d = -1 < 0$. Lo si vede anche dal minore principale formato dalla sola seconda riga e seconda colonna, che vale $-1$ (gli autovalori di $A$ sono infatti $0$ e $-1$).
+
+\subsection{Funzioni convesse}
+\begin{definizione}[Funzione convessa]\label{def:funzione-convessa}
+Sia $K \subseteq \mathbb{R}^n$ un insieme convesso (definizione~\ref{def:convesso}). Una funzione $f : K \to \mathbb{R}$ si dice \textbf{convessa} se:
+\[
+f(\lambda x + (1 - \lambda) y) \le \lambda f(x) + (1 - \lambda) f(y), \quad \forall \lambda \in [0, 1],\ \forall x, y \in K.
+\]
+Se la disuguaglianza vale in senso stretto\footnote{Per $x \neq y$ e $\lambda \in (0, 1)$: negli estremi del segmento i due membri coincidono sempre.}, $f$ si dice \textbf{strettamente convessa}. La funzione $f$ si dice invece \textbf{concava} (strettamente concava) se $-f$ è convessa (strettamente convessa).
+\end{definizione}
+
+Il primo membro è il valore della funzione in un punto del segmento tra $x$ e $y$, mentre il secondo è il valore nello stesso punto della corda che unisce $(x, f(x))$ e $(y, f(y))$. Il grafico di una funzione convessa si trova quindi sempre al di sotto della corda sottesa a due suoi punti.
+
+\begin{esempiofig}
+La funzione $f(x) = x^2$ è strettamente convessa. Prendiamo ad esempio $x = -1$, $y = 2$ e $\lambda = \frac13$: il punto del segmento è $\frac13 \cdot (-1) + \frac23 \cdot 2 = 1$, e la definizione richiede
+\[
+f(1) = 1 \le \tfrac13 f(-1) + \tfrac23 f(2) = \tfrac13 + \tfrac83 = 3.
+\]
+Nel grafico a destra il punto della parabola in $x = 1$ sta infatti sotto il punto della corda, e lo stesso vale per ogni punto del segmento tra $-1$ e $2$.
+\tcblower
+\begin{tikzpicture}[scale=0.62, >=Stealth]
+  \draw[->] (-2,0) -- (2.8,0) node[right, font=\scriptsize] {$x$};
+  \draw[->] (0,-0.4) -- (0,4.9) node[above, font=\scriptsize] {$y$};
+  \draw[Accent, thick, domain=-1.9:2.2, samples=50, smooth] plot (\x, {\x*\x});
+  \node[Accent, font=\scriptsize, anchor=west] at (2.15,4.5) {$x^2$};
+  % corda tra (-1,1) e (2,4)
+  \draw[red!70!black, thick] (-1,1) -- (2,4);
+  \fill (-1,1) circle[radius=2pt];
+  \fill (2,4) circle[radius=2pt];
+  % punto per lambda = 1/3
+  \draw[TextGray, dashed] (1,0) -- (1,3);
+  \fill[Accent] (1,1) circle[radius=2pt];
+  \fill[red!70!black] (1,3) circle[radius=2pt];
+  \node[font=\scriptsize, anchor=north] at (1,-0.05) {$1$};
+  \node[Accent, font=\scriptsize, anchor=west] at (1.08,0.85) {$f(1) = 1$};
+  \node[red!70!black, font=\scriptsize, anchor=east] at (0.9,3.25) {corda: $3$};
+\end{tikzpicture}
+\end{esempiofig}
+
+Se $f$ è differenziabile, la convessità si caratterizza anche con le derivate:
+\begin{itemize}
+    \item \textbf{Condizione del primo ordine}: $f$ è convessa se e solo se $f(x) \ge f(y) + \nabla f(y)^T (x - y)$ per ogni $x, y \in K$. In altre parole, il grafico si trova al di sopra della retta (o del piano) tangente in ogni suo punto.
+    \item \textbf{Condizione del secondo ordine}: se $f$ è differenziabile due volte, $f$ è convessa se e solo se la matrice hessiana è semidefinita positiva in ogni punto. Se l'hessiana è definita positiva in ogni punto, $f$ è strettamente convessa\footnote{Il viceversa non vale: $f(x) = x^4$ è strettamente convessa, ma $f''(0) = 0$.}.
+\end{itemize}
+
+Ad esempio la funzione $f(x_1, x_2) = x_1^2 + x_1 x_2 + 2x_2^2 - 4x_1$ ha hessiana definita positiva in ogni punto, quindi è strettamente convessa. La funzione $f(x) = x^3$ ha invece $f''(x) = 6x$, che è non negativa solo per $x \ge 0$: è convessa su $[0, +\infty)$, ma non su tutto $\mathbb{R}$. Le funzioni lineari, infine, hanno hessiana nulla, quindi sono sia convesse sia concave (ma non strettamente).
+
+\section{Ottimi locali e globali}\label{sec:pnl-convessi}
+\begin{definizione}[Problema convesso]
+Un problema di ottimizzazione si dice \textbf{convesso} se consiste nel minimizzare una funzione convessa su un insieme di vincoli convesso, oppure nel massimizzare una funzione concava su un insieme di vincoli convesso.
+\end{definizione}
+
+\begin{teorema}[Ottimi dei problemi convessi]\label{teo:convesso-globale}
+In un problema di ottimizzazione convessa ogni punto di minimo locale è anche un punto di minimo globale. Se inoltre $f$ è strettamente convessa e la soluzione globale esiste, essa è unica.
+\end{teorema}
+
+\paragraph{Dimostrazione.}
+Supponiamo che $x^*$ sia un minimo locale ma non globale: esiste allora un punto ammissibile $y$ con $f(y) < f(x^*)$. I punti del segmento $z = \lambda y + (1 - \lambda) x^*$, con $\lambda \in (0, 1]$, sono ammissibili perché la regione ammissibile è convessa. Per la convessità di $f$:
+\[
+f(z) \le \lambda f(y) + (1 - \lambda) f(x^*) < f(x^*).
+\]
+Prendendo $\lambda$ piccolo, $z$ è vicino quanto vogliamo a $x^*$ e ha un valore più basso: $x^*$ non può essere un minimo locale, ed è una contraddizione.
+
+Per i problemi concavi, ovvero quelli in cui si minimizza una funzione concava, il teorema non vale. Consideriamo ad esempio $\min -x^2$ sull'intervallo $[-1, 2]$. Il punto $x = -1$ è un minimo locale: spostandosi verso destra la funzione cresce, perché ad esempio $f(-0.9) = -0.81 > -1$. Non è però un minimo globale, perché $f(2) = -4 < -1$.
+
+\section{Problemi non vincolati}\label{sec:pnl-nonvincolati}
+Consideriamo il problema di programmazione non lineare non vincolata:
+\[
+\min_{x \in \mathbb{R}^n} f(x).
+\]
+Una soluzione locale $x^*$ deve soddisfare delle \textbf{condizioni necessarie di ottimalità}. I punti che le soddisfano però non sono forzatamente soluzioni del problema: potrebbero ad esempio essere punti di massimo, e non di minimo.
+
+\subsection{Direzioni di discesa}
+\begin{definizione}[Direzione di discesa]
+Sia $f : \mathbb{R}^n \to \mathbb{R}$. Un vettore $d \in \mathbb{R}^n$ si dice \textbf{direzione di discesa} per $f$ rispetto a un punto $x$ se esiste $\delta > 0$ tale che:
+\[
+f(x + \lambda d) < f(x), \quad \forall \lambda \in (0, \delta).
+\]
+\end{definizione}
+
+Se $d$ è una direzione di discesa nel punto $x$, spostandoci da $x$ lungo $d$ di una quantità $\lambda$ sufficientemente piccola siamo sicuri di ottenere un decremento della funzione. Il gradiente $\nabla f(x)$ rappresenta la direzione di massimo accrescimento della funzione nel punto $x$, quindi $-\nabla f(x)$ rappresenta la direzione di \textbf{massima discesa}.
+
+\begin{teorema}[Condizione sufficiente di discesa]\label{teo:discesa}
+Se $\nabla f(x)^T d < 0$, allora $d$ è una direzione di discesa per $f$ nel punto $x$.
+\end{teorema}
+
+L'idea è che $\nabla f(x)^T d$ è la derivata della funzione $\varphi(\lambda) = f(x + \lambda d)$ in $\lambda = 0$. Se è negativa, $\varphi$ decresce per i primi valori di $\lambda$.
+
+\paragraph{Esempio.}
+Sia $f(x_1, x_2) = x_1^2 + x_2^2$ e $x = (1, 1)$, con $\nabla f(x) = (2, 2)$. La direzione $d = (-1, 0)$ ha $\nabla f(x)^T d = -2 < 0$, quindi è di discesa: infatti $f(1 - \lambda, 1) = (1 - \lambda)^2 + 1 < 2$ per ogni $\lambda \in (0, 2)$. La direzione $d = (1, -1)$ ha invece $\nabla f(x)^T d = 0$, e il teorema non dice niente. In questo caso $f(1 + \lambda, 1 - \lambda) = 2 + 2\lambda^2 > 2$, quindi $d$ non è una direzione di discesa. La condizione è solo sufficiente: con $\nabla f(x)^T d = 0$ può succedere di tutto, e bisogna guardare la funzione.
+
+\subsection{Condizioni di ottimalità}
+\begin{teorema}[Condizioni necessarie]\label{teo:cn-nonvincolata}
+Sia $x^*$ un punto di minimo locale di $f$.
+\begin{itemize}
+    \item \textbf{Primo ordine}: se $f$ è differenziabile, allora $\nabla f(x^*) = 0$.
+    \item \textbf{Secondo ordine}: se $f$ è differenziabile due volte, allora la matrice hessiana $H(x^*)$ è semidefinita positiva.
+\end{itemize}
+\end{teorema}
+
+La condizione del primo ordine segue dal teorema~\ref{teo:discesa}: se fosse $\nabla f(x^*) \neq 0$, la direzione $d = -\nabla f(x^*)$ avrebbe $\nabla f(x^*)^T d = -\|\nabla f(x^*)\|^2 < 0$, e sarebbe di discesa. I punti con $\nabla f(x) = 0$ si dicono \textbf{punti stazionari}. La condizione del primo ordine fornisce quindi i punti stazionari candidati a essere di minimo, mentre quella del secondo ordine aiuta a capire se sono di minimo, di massimo o altro.
+
+\paragraph{Esempio.}
+La funzione $f(x) = x^3$ ha $f'(0) = 0$ e $f''(0) = 0$, quindi nell'origine sono soddisfatte entrambe le condizioni necessarie. L'origine però non è un punto di minimo, perché $f(x) < 0$ per ogni $x < 0$: le condizioni sono necessarie, ma non sufficienti. La funzione $f(x) = -x^2$ ha invece $f'(0) = 0$ e $f''(0) = -2 < 0$: la condizione del secondo ordine non è soddisfatta, quindi l'origine non è un minimo (è infatti un massimo).
+
+Se il problema è convesso la condizione del primo ordine si può invertire.
+
+\begin{teorema}[Problemi convessi]\label{teo:convesso-stazionario}
+Se il problema è convesso, $x^*$ è un punto di minimo locale, e quindi globale, se e solo se $\nabla f(x^*) = 0$.
+\end{teorema}
+
+\paragraph{Esempio.}
+La funzione $f(x_1, x_2) = x_1^2 + x_1 x_2 + 2x_2^2 - 4x_1$ è strettamente convessa, quindi basta annullare il gradiente:
+\[
+\begin{cases}
+2x_1 + x_2 - 4 = 0 \\
+x_1 + 4x_2 = 0
+\end{cases}
+\quad\Longrightarrow\quad x_1 = \tfrac{16}{7}, \quad x_2 = -\tfrac47.
+\]
+Il punto $x^* = (\frac{16}{7}, -\frac47)$ è il minimo globale di $f$, con valore $-\frac{32}{7}$, ed è unico perché $f$ è strettamente convessa.
+
+\begin{teorema}[Condizioni sufficienti del secondo ordine]\label{teo:cs-secondo}
+Sia $x_0$ un punto interno alla regione ammissibile con $\nabla f(x_0) = 0$.
+\begin{itemize}
+    \item Se $H(x_0)$ è definita positiva, allora $x_0$ è un punto di minimo locale.
+    \item Se $H(x_0)$ è definita negativa, allora $x_0$ è un punto di massimo locale.
+    \item Se $H(x_0)$ è indefinita, allora $x_0$ è un punto di sella.
+    \item Se $H(x_0)$ è semidefinita, non si può dire niente.
+\end{itemize}
+\end{teorema}
+
+\paragraph{Esempio.}
+La funzione $f(x_1, x_2) = x_1^2 - x_2^2$ ha gradiente $(2x_1, -2x_2)$, che si annulla solo nell'origine. L'hessiana è
+\[
+H = \begin{pmatrix} 2 & 0 \\ 0 & -2 \end{pmatrix}
+\]
+ed è indefinita: con $d = (1, 0)$ si ha $d^T H d = 2 > 0$, con $d = (0, 1)$ si ha $d^T H d = -2 < 0$. L'origine è quindi un punto di sella: lungo l'asse $x_1$ la funzione ha un minimo, lungo l'asse $x_2$ un massimo. Per il caso semidefinito, invece, consideriamo $f(x_1, x_2) = x_1^4 + x_2^4$ e $g(x_1, x_2) = x_1^4 - x_2^4$. Entrambe hanno gradiente nullo e hessiana nulla nell'origine, che quindi è semidefinita. L'origine però è un minimo per $f$ e un punto di sella per $g$: le derivate seconde da sole non bastano a decidere.
+
+\section{Algoritmi per problemi non vincolati}\label{sec:pnl-algoritmi}
+I problemi di ottimizzazione che si presentano nella pratica sono di solito molto complessi da risolvere, per l'elevato numero di variabili e vincoli e per le funzioni non lineari. Non è quindi possibile determinare la soluzione per via analitica, come abbiamo fatto negli esempi. La soluzione analitica è possibile solo con poche variabili e funzioni estremamente semplici. Nella realtà si ricorre quindi a un \textbf{algoritmo iterativo}: data un'approssimazione corrente $x^k$ della soluzione, si determina una nuova approssimazione $x^{k+1}$. A partire da un'approssimazione iniziale $x^0$ si determina così una successione di punti.
+
+Per il problema non vincolato $\min_{x \in \mathbb{R}^n} f(x)$, i metodi iterativi partono da un punto $x^0$ e generano una successione $\{x^k\}$ che converge a un punto di un insieme con una proprietà assegnata, detto \textbf{insieme bersaglio}. Nei problemi non vincolati l'insieme bersaglio è l'insieme dei punti stazionari, ovvero dei punti che soddisfano la condizione necessaria del primo ordine $\nabla f(x) = 0$.
+
+I \textbf{metodi basati sulle direzioni di ricerca} (line search) scelgono a ogni iterazione una direzione, e la lunghezza ottimale dello spostamento lungo di essa. Si dividono in metodi senza l'uso di derivate, di cui non ci occupiamo, e metodi con l'uso di derivate. Lo schema generale è:
+\begin{enumerate}
+    \item Si sceglie un punto iniziale $x^0$ e si pone $k = 0$.
+    \item Se $x^k$ verifica una condizione di arresto, STOP.
+    \item Altrimenti si sceglie la direzione di ricerca $d^k \in \mathbb{R}^n$ e si determina il passo $\alpha_k$.
+    \item La nuova approssimazione del punto di minimo è $x^{k+1} = x^k + \alpha_k d^k$. Si pone $k = k + 1$ e si torna al passo 2.
+\end{enumerate}
+
+Il passo si ottiene minimizzando la funzione obiettivo lungo la direzione $d^k$, ovvero risolvendo il problema in una sola variabile $\min_{\alpha} f(x^k + \alpha d^k)$. Questo calcolo si può fare in modo esatto o inesatto. Se la funzione obiettivo è quadratica, il passo ottimale con ricerca esatta è:
+\[
+\alpha_k = -\frac{\nabla f(x^k)^T d^k}{(d^k)^T H(x^k)\, d^k}
+\]
+dove $H(x^k)$ è la matrice hessiana calcolata in $x^k$. La formula si ottiene annullando la derivata di $f(x^k + \alpha d^k)$ rispetto ad $\alpha$, che per una funzione quadratica è una parabola. Come condizione di arresto si usa in genere una tra:
+\[
+\|\nabla f(x^k)\| < \varepsilon, \qquad |f(x^{k+1}) - f(x^k)| < \varepsilon, \qquad \|x^{k+1} - x^k\| < \varepsilon
+\]
+dove $\varepsilon > 0$ è una tolleranza fissata.
+
+\subsection{Metodo del gradiente}
+Il \textbf{metodo del gradiente} (steepest descent) cerca i punti stazionari di una funzione $f : \mathbb{R}^n \to \mathbb{R}$, con derivate parziali prime continue, usando come direzione di ricerca quella di massima discesa, ovvero $d^k = -\nabla f(x^k)$. Il passo si sceglie con ricerca esatta o inesatta lungo questa direzione. I passi dell'algoritmo sono:
+\begin{enumerate}
+    \item Si sceglie un punto $x^0$ e si pone $k = 0$.
+    \item Si sceglie la direzione $d^k = -\nabla f(x^k)$, si calcola $\alpha_k$ e si pone $x^{k+1} = x^k - \alpha_k \nabla f(x^k)$.
+    \item Se è verificato un criterio di arresto, STOP. Altrimenti si pone $k = k + 1$ e si torna al passo 2.
+\end{enumerate}
+Se la funzione obiettivo è quadratica, sostituendo $d^k = -\nabla f(x^k)$ nella formula del passo esatto si ottiene:
+\[
+\alpha_k = \frac{\|\nabla f(x^k)\|^2}{\nabla f(x^k)^T H(x^k)\, \nabla f(x^k)}.
+\]
+
+Il metodo è molto semplice e converge sotto ipotesi molto deboli. È purtroppo molto lento, a causa della scarsa precisione con cui si dirige verso l'ottimo: può infatti avere un comportamento a \textbf{zig-zag}. Si può ovviare a questo inconveniente considerando una direzione perturbata.
+
+\paragraph{Esempio.}
+Applichiamo il metodo alla funzione $f(x_1, x_2) = x_1^2 + 4x_2^2$, che ha minimo nell'origine, partendo da $x^0 = (4, 1)$. Il gradiente è $\nabla f(x) = (2x_1, 8x_2)$ e l'hessiana è costante, con elementi diagonali $2$ e $8$. Alla prima iterazione si ha $\nabla f(x^0) = (8, 8)$, quindi:
+\[
+\alpha_0 = \frac{8^2 + 8^2}{2 \cdot 8^2 + 8 \cdot 8^2} = \frac{128}{640} = \frac15, \qquad
+x^1 = (4, 1) - \tfrac15 (8, 8) = \left( \tfrac{12}{5}, -\tfrac35 \right).
+\]
+Alla seconda iterazione $\nabla f(x^1) = (\frac{24}{5}, -\frac{24}{5})$, il passo vale ancora $\frac15$ e si ottiene $x^2 = (\frac{36}{25}, \frac{9}{25})$. Continuando, si trova $x^k = (\frac35)^k \, (4, (-1)^k)$: la seconda componente cambia segno a ogni iterazione, e il punto si avvicina all'origine a zig-zag (figura~\ref{fig:pnl-gradiente}). Il valore della funzione è $f(x^k) = 20 \cdot (\frac{9}{25})^k$, quindi per scendere sotto $10^{-6}$ servono $17$ iterazioni, anche se il problema è molto semplice.
+
+\subsection{Metodo di Newton}
+Il \textbf{metodo di Newton} approssima localmente la funzione da minimizzare con lo sviluppo in serie di Taylor arrestato ai termini del secondo ordine. Poniamo $x^{k+1} = x^k + s^k$, dove $s^k$ è detta \textbf{direzione di Newton}, e consideriamo la funzione:
+\[
+f(x^k + s^k) \approx f(x^k) + \nabla f(x^k)^T s^k + \tfrac12 (s^k)^T H(x^k)\, s^k
+\]
+dove $H(x^k)$ è l'hessiana di $f$ in $x^k$. Il vettore $s^k$ si determina minimizzando questa approssimazione rispetto a $s^k$. Annullando il gradiente si ottiene $\nabla f(x^k) + H(x^k)\, s^k = 0$, ovvero:
+\[
+s^k = -[H(x^k)]^{-1} \nabla f(x^k)
+\]
+dove $[H(x^k)]^{-1}$ è l'inversa della matrice hessiana. I passi dell'algoritmo sono:
+\begin{enumerate}
+    \item Si sceglie un punto $x^0$ e si pone $k = 0$.
+    \item Si calcola $x^{k+1} = x^k - [H(x^k)]^{-1} \nabla f(x^k)$.
+    \item Se è verificato un criterio di arresto, STOP. Altrimenti si pone $k = k + 1$ e si torna al passo 2.
+\end{enumerate}
+
+Per la convergenza valgono le seguenti proprietà:
+\begin{itemize}
+    \item Il metodo converge rapidamente all'ottimo, purché si parta da un punto sufficientemente vicino alla soluzione ottima. Altrimenti può non convergere.
+    \item Se la matrice hessiana è definita positiva, $s^k$ è una direzione di discesa.
+    \item Se la funzione è quadratica, il metodo converge in una sola iterazione, perché l'approssimazione di Taylor coincide con la funzione.
+\end{itemize}
+Il metodo è però computazionalmente costoso, perché a ogni passo bisogna calcolare il gradiente e l'inversa della matrice hessiana. Questi inconvenienti si superano con i \textbf{metodi quasi-newtoniani}, che usano un'approssimazione dell'inversa della matrice hessiana.
+
+\paragraph{Esempio.}
+Riprendiamo $f(x_1, x_2) = x_1^2 + 4x_2^2$ da $x^0 = (4, 1)$. L'inversa dell'hessiana ha elementi diagonali $\frac12$ e $\frac18$, quindi:
+\[
+s^0 = -\left( \tfrac12 \cdot 8,\ \tfrac18 \cdot 8 \right) = (-4, -1), \qquad x^1 = x^0 + s^0 = (0, 0).
+\]
+La funzione è quadratica, e il metodo arriva al minimo in una sola iterazione, contro lo zig-zag del metodo del gradiente (figura~\ref{fig:pnl-gradiente}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.85, >=Stealth]
+  % curve di livello f = x1^2 + 4 x2^2 nei punti del metodo del gradiente
+  \foreach \c in {20, 7.2, 2.592, 0.9331} \draw[RuleGray!90!black] (0,0) ellipse [x radius={sqrt(\c)}, y radius={sqrt(\c)/2}];
+  % assi
+  \draw[->] (-4.9,0) -- (5.1,0) node[right] {$x_1$};
+  \draw[->] (0,-2.6) -- (0,2.7) node[above] {$x_2$};
+  % metodo di Newton
+  \draw[->, blue!65!black, very thick, dashed] (4,1) -- (0.08,0.02);
+  % metodo del gradiente
+  \draw[red!70!black, very thick] (4,1) -- (2.4,-0.6) -- (1.44,0.36) -- (0.864,-0.216) -- (0.5184,0.1296);
+  \foreach \p/\n in {(4,1)/0, (2.4,-0.6)/1, (1.44,0.36)/2, (0.864,-0.216)/3} \fill[red!70!black] \p circle[radius=1.8pt];
+  \node[red!70!black, font=\small, anchor=south west] at (4,1) {$x^0$};
+  \node[red!70!black, font=\small, anchor=north west] at (2.4,-0.6) {$x^1$};
+  \node[red!70!black, font=\small, anchor=south] at (1.44,0.4) {$x^2$};
+  \node[red!70!black, font=\small, anchor=north] at (0.864,-0.26) {$x^3$};
+  \fill (0,0) circle[radius=1.8pt];
+\end{tikzpicture}
+\caption{Il metodo del gradiente (in rosso) e il metodo di Newton (in blu) sulla funzione $f(x_1, x_2) = x_1^2 + 4x_2^2$, partendo da $x^0 = (4, 1)$. Le ellissi grigie sono le curve di livello passanti per i punti $x^k$ del metodo del gradiente, che si avvicina al minimo $(0, 0)$ a zig-zag. Ogni passo è tangente alla curva di livello del punto successivo, perché il passo minimizza $f$ lungo la direzione. Il metodo di Newton arriva invece al minimo in una sola iterazione.}
+\label{fig:pnl-gradiente}
+\end{figure}
+
+\paragraph{Esempio.}
+Per una funzione non quadratica servono più iterazioni. Consideriamo $f(x) = e^x - 2x$, che è convessa e ha minimo in $x^* = \ln 2 \approx 0.6931$. Con $f'(x) = e^x - 2$ e $f''(x) = e^x$, l'iterazione di Newton è:
+\[
+x_{k+1} = x_k - \frac{e^{x_k} - 2}{e^{x_k}} = x_k - 1 + 2e^{-x_k}.
+\]
+Partendo da $x_0 = 0$ si ottengono i punti $1$, $0.7358$, $0.6940$ e $0.6931$, con errori rispetto a $x^*$ pari a circa $3 \cdot 10^{-1}$, $4 \cdot 10^{-2}$, $9 \cdot 10^{-4}$ e $4 \cdot 10^{-7}$: a ogni iterazione il numero di cifre esatte circa raddoppia.
+
+La convergenza però dipende dal punto di partenza. La funzione $f(x) = \sqrt{1 + x^2}$ è convessa, con minimo in $x = 0$, e ha $f'(x) = \frac{x}{\sqrt{1 + x^2}}$ e $f''(x) = (1 + x^2)^{-3/2}$. L'iterazione di Newton diventa $x_{k+1} = x_k - x_k (1 + x_k^2) = -x_k^3$. Partendo da $x_0 = \frac12$ si ottengono $-\frac18$, $\frac{1}{512}$ e così via, quindi il metodo converge molto velocemente. Partendo da $x_0 = 2$ si ottengono invece $-8$, $512$ e così via: il metodo diverge, anche se la funzione è convessa e ha un unico minimo.
+
+\section{Problemi con vincoli di uguaglianza}\label{sec:lagrange}
+Passiamo ai problemi vincolati, a partire da quelli con soli vincoli di uguaglianza:
+\[
+\min f(x), \quad h(x) = 0, \quad x \in X \subseteq \mathbb{R}^n
+\]
+dove $f : \mathbb{R}^n \to \mathbb{R}$ e $h : \mathbb{R}^n \to \mathbb{R}^p$.
+
+\begin{definizione}[Punto regolare]
+Un punto $x^*$ che soddisfa il vincolo $h(x^*) = 0$ si dice \textbf{punto regolare} del vincolo se i gradienti $\nabla h_1(x^*), \nabla h_2(x^*), \dots, \nabla h_p(x^*)$ sono linearmente indipendenti.
+\end{definizione}
+
+La non regolarità dei vincoli presuppone una qualche forma di ridondanza tra di essi. In questo caso la trattazione diventerebbe più complessa, quindi ci limitiamo al caso di vincoli regolari.
+
+\begin{teorema}[Condizione necessaria del primo ordine]\label{teo:lagrange}
+Sia $x^*$ un punto di minimo locale di $f$, soggetta ai vincoli $h(x) = 0$, e sia $x^*$ un punto regolare di questi vincoli. Allora esiste $\lambda \in \mathbb{R}^p$ tale che:
+\[
+\nabla f(x^*) + \sum_{j=1}^{p} \lambda_j \nabla h_j(x^*) = 0.
+\]
+\end{teorema}
+
+\begin{definizione}[Funzione lagrangiana]
+Si definisce \textbf{funzione lagrangiana} la funzione:
+\[
+L(x, \lambda) = f(x) + \lambda^T h(x) = f(x) + \sum_{j=1}^{p} \lambda_j h_j(x)
+\]
+dove le variabili $\lambda_j$, $j = 1, \dots, p$, si chiamano \textbf{moltiplicatori di Lagrange}, uno per ogni vincolo $h_j(x) = 0$.
+\end{definizione}
+
+Le condizioni necessarie del primo ordine, insieme ai vincoli $h(x^*) = 0$, formano un sistema di $n + p$ equazioni in $n + p$ incognite, ovvero le componenti di $x^*$ e di $\lambda$. Con la lagrangiana il sistema si scrive in modo compatto, annullando il gradiente rispetto a $x$ e rispetto a $\lambda$:
+\[
+\nabla_x L(x^*, \lambda) = \nabla f(x^*) + \sum_{j=1}^{p} \lambda_j \nabla h_j(x^*) = 0, \qquad
+\nabla_\lambda L(x^*, \lambda) = h(x^*) = 0.
+\]
+
+\paragraph{Esempio.}
+Cerchiamo il punto della retta $x_1 + x_2 = 1$ più vicino all'origine, ovvero risolviamo:
+\[
+\min\, x_1^2 + x_2^2, \quad x_1 + x_2 - 1 = 0.
+\]
+Il gradiente del vincolo è $\nabla h(x) = (1, 1) \neq 0$, quindi ogni punto ammissibile è regolare. La lagrangiana è $L(x, \lambda) = x_1^2 + x_2^2 + \lambda (x_1 + x_2 - 1)$, e il sistema è:
+\[
+\begin{cases}
+2x_1 + \lambda = 0 \\
+2x_2 + \lambda = 0 \\
+x_1 + x_2 - 1 = 0
+\end{cases}
+\quad\Longrightarrow\quad x_1 = x_2 = \tfrac12, \quad \lambda = -1.
+\]
+Il punto $x^* = (\frac12, \frac12)$ ha valore $\frac12$. La condizione ha un'interpretazione geometrica: in $x^*$ si ha $\nabla f(x^*) = (1, 1) = -\lambda \nabla h(x^*)$, quindi i due gradienti sono paralleli. In altre parole, la curva di livello di $f$ passante per $x^*$, ovvero la circonferenza $x_1^2 + x_2^2 = \frac12$, è tangente alla retta del vincolo (figura~\ref{fig:pnl-lagrange}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=2.2, >=Stealth]
+  % curve di livello x1^2 + x2^2 = r^2
+  \foreach \r in {0.4, 0.7071, 1.0} \draw[RuleGray!90!black] (0,0) circle[radius=\r];
+  % assi
+  \draw[->] (-0.6,0) -- (1.5,0) node[right] {$x_1$};
+  \draw[->] (0,-0.6) -- (0,1.5) node[above] {$x_2$};
+  % vincolo
+  \draw[blue!65!black, very thick] (-0.4,1.4) -- (1.4,-0.4);
+  \node[blue!65!black, font=\small, anchor=west] at (1.4,-0.4) {$x_1 + x_2 = 1$};
+  % gradiente nel punto ottimo
+  \draw[->, red!70!black, very thick] (0.5,0.5) -- (0.85,0.85);
+  \node[red!70!black, font=\small, anchor=south west] at (0.85,0.85) {$\nabla f(x^*) = -\lambda \nabla h(x^*)$};
+  \fill[red!70!black] (0.5,0.5) circle[radius=0.9pt];
+  \node[red!70!black, font=\small, anchor=north east] at (0.47,0.47) {$x^*$};
+\end{tikzpicture}
+\caption{L'esempio della sezione~\ref{sec:lagrange}. Le circonferenze grigie sono le curve di livello di $f(x) = x_1^2 + x_2^2$, e la retta blu è il vincolo $x_1 + x_2 = 1$. Nel punto ottimo $x^* = (\frac12, \frac12)$ la curva di livello è tangente alla retta, e il gradiente di $f$ è parallelo a quello del vincolo.}
+\label{fig:pnl-lagrange}
+\end{figure}
+
+\section{Problemi con vincoli di uguaglianza e disuguaglianza}\label{sec:kkt}
+Consideriamo ora il problema generale:
+\[
+\min f(x), \quad g(x) \le 0, \quad h(x) = 0, \quad x \in X \subseteq \mathbb{R}^n
+\]
+dove $f : \mathbb{R}^n \to \mathbb{R}$, $g : \mathbb{R}^n \to \mathbb{R}^m$ e $h : \mathbb{R}^n \to \mathbb{R}^p$ sono continue e derivabili. La definizione di regolarità tiene conto solo dei vincoli di disuguaglianza attivi, perché quelli inattivi non hanno effetto vicino al punto.
+
+\begin{definizione}[Punto regolare]
+Sia $x^*$ un punto che soddisfa i vincoli $h(x) = 0$ e $g(x) \le 0$, e sia $I$ l'insieme degli indici dei vincoli attivi, ovvero quelli per cui $g_i(x^*) = 0$. Il punto $x^*$ si dice \textbf{punto regolare} dei vincoli se i gradienti $\nabla h_j(x^*)$, $j = 1, \dots, p$, e $\nabla g_i(x^*)$, $i \in I$, sono linearmente indipendenti.
+\end{definizione}
+
+\begin{teorema}[Condizioni di Karush-Kuhn-Tucker]\label{teo:kkt}
+Sia $x^*$ un punto di minimo locale e sia $x^*$ un punto regolare dei vincoli. Allora esistono $\lambda \in \mathbb{R}^p$ e $\mu \in \mathbb{R}^m$, con $\mu \ge 0$, tali che:
+\[
+\begin{aligned}
+&\nabla f(x^*) + \sum_{j=1}^{p} \lambda_j \nabla h_j(x^*) + \sum_{i=1}^{m} \mu_i \nabla g_i(x^*) = 0 \\
+&\sum_{i=1}^{m} \mu_i\, g_i(x^*) = 0.
+\end{aligned}
+\]
+\end{teorema}
+
+La seconda condizione si dice di \textbf{complementarietà}. Ogni termine $\mu_i g_i(x^*)$ è minore o uguale di zero, perché $\mu_i \ge 0$ e $g_i(x^*) \le 0$, quindi la somma è nulla solo se ogni termine è nullo: $\mu_i g_i(x^*) = 0$ per ogni $i$. In altre parole, se un vincolo è inattivo il suo moltiplicatore è nullo, e nella prima condizione entrano solo i vincoli attivi. È lo stesso meccanismo delle condizioni di complementarietà della PL (sezione~\ref{sec:complementarieta}).
+
+Anche qui si può usare la funzione lagrangiana, che ora ha un moltiplicatore per ogni vincolo:
+\[
+L(x, \lambda, \mu) = f(x) + \lambda^T h(x) + \mu^T g(x)
+\]
+dove i moltiplicatori $\lambda_j$, $j = 1, \dots, p$, sono associati ai vincoli $h_j(x) = 0$ e i moltiplicatori $\mu_i \ge 0$, $i = 1, \dots, m$, ai vincoli $g_i(x) \le 0$. La prima condizione KKT si scrive allora $\nabla_x L(x^*, \lambda, \mu) = 0$.
+
+Come nel caso non vincolato, se il problema è convesso le condizioni si possono invertire\footnote{Un problema con vincoli $g(x) \le 0$ e $h(x) = 0$ è convesso, ad esempio, se $f$ e le $g_i$ sono convesse e le $h_j$ sono lineari: in questo caso la regione ammissibile è un insieme convesso.}.
+
+\begin{teorema}[KKT nei problemi convessi]\label{teo:kkt-convesso}
+Se il problema è convesso ed esistono $\lambda \in \mathbb{R}^p$ e $\mu \in \mathbb{R}^m$, con $\mu \ge 0$, tali che il vettore $(x^*, \lambda, \mu)$ soddisfa le condizioni KKT, allora $x^*$ è un minimo globale.
+\end{teorema}
+
+\paragraph{Esempio.}
+Risolviamo il problema della sezione~\ref{sec:pnl}:
+\[
+\min\, (x_1 - 2)^2 + (x_2 - 1)^2, \quad g(x) = x_1 + x_2 - 2 \le 0.
+\]
+Il gradiente del vincolo è $(1, 1) \neq 0$, quindi ogni punto è regolare. Le condizioni KKT sono:
+\[
+2(x_1 - 2) + \mu = 0, \qquad 2(x_2 - 1) + \mu = 0, \qquad \mu\, (x_1 + x_2 - 2) = 0, \qquad \mu \ge 0.
+\]
+Per la complementarietà distinguiamo due casi:
+\begin{itemize}
+    \item \textbf{Vincolo inattivo} ($\mu = 0$): le prime due equazioni danno $x = (2, 1)$, che però non è ammissibile, perché $2 + 1 = 3 > 2$. Il caso va scartato.
+    \item \textbf{Vincolo attivo} ($x_1 + x_2 = 2$): dalle prime due equazioni si ha $x_1 - 2 = x_2 - 1$, ovvero $x_1 = x_2 + 1$. Sostituendo nel vincolo si ottiene $2x_2 + 1 = 2$, quindi $x_2 = \frac12$, $x_1 = \frac32$ e $\mu = -2(x_1 - 2) = 1 \ge 0$.
+\end{itemize}
+La funzione obiettivo è convessa (la sua hessiana è il doppio dell'identità) e il vincolo è lineare: il problema è convesso, quindi per il teorema~\ref{teo:kkt-convesso} il punto $x^* = (\frac32, \frac12)$ è il minimo globale, con valore $\frac12$. Geometricamente $x^*$ è la proiezione del minimo non vincolato $(2, 1)$ sulla retta del vincolo. In $x^*$ si ha $-\nabla f(x^*) = (1, 1) = \mu \nabla g(x^*)$: la direzione di massima discesa punta fuori dalla regione ammissibile, perpendicolare al suo bordo, e non si può più scendere senza uscire (figura~\ref{fig:pnl-kkt}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.7, >=Stealth]
+  % regione ammissibile x1 + x2 <= 2
+  \fill[Accent!12] (-0.3,-0.3) -- (2.3,-0.3) -- (-0.3,2.3) -- cycle;
+  % curve di livello centrate in (2,1)
+  \foreach \r in {0.35, 0.7071, 1.06} \draw[RuleGray!90!black] (2,1) circle[radius=\r];
+  % assi
+  \draw[->] (-0.3,0) -- (3.3,0) node[right] {$x_1$};
+  \draw[->] (0,-0.3) -- (0,2.4) node[above] {$x_2$};
+  \foreach \t in {1,2,3} \draw (\t,0.03) -- (\t,-0.03) node[below, font=\scriptsize] {$\t$};
+  \foreach \t in {1,2} \draw (0.03,\t) -- (-0.03,\t) node[left, font=\scriptsize] {$\t$};
+  % vincolo
+  \draw[blue!65!black, very thick] (-0.3,2.3) -- (2.3,-0.3);
+  \node[blue!65!black, font=\small, anchor=north] at (2.3,-0.32) {$x_1 + x_2 = 2$};
+  % minimo non vincolato
+  \draw[TextGray, fill=white] (2,1) circle[radius=1.2pt];
+  \node[TextGray, font=\small, anchor=west] at (2.06,1.05) {$(2, 1)$};
+  % punto ottimo e gradienti
+  \draw[->, red!70!black, very thick] (1.5,0.5) -- (1.85,0.85);
+  \node[red!70!black, font=\small, anchor=north west] at (1.7,0.62) {$-\nabla f(x^*) = \mu \nabla g(x^*)$};
+  \fill[red!70!black] (1.5,0.5) circle[radius=1.2pt];
+  \node[red!70!black, font=\small, anchor=east] at (1.44,0.48) {$x^*$};
+  \node[Accent, font=\small] at (0.55,0.6) {$g(x) \le 0$};
+\end{tikzpicture}
+\caption{L'esempio della sezione~\ref{sec:kkt}. La zona colorata è la regione ammissibile $x_1 + x_2 \le 2$, e le circonferenze grigie sono le curve di livello di $f$, centrate nel minimo non vincolato $(2, 1)$, che non è ammissibile. Il punto ottimo $x^* = (\frac32, \frac12)$ è il punto della retta del vincolo in cui una curva di livello è tangente, e in cui $-\nabla f(x^*)$ e $\nabla g(x^*)$ sono paralleli e concordi.}
+\label{fig:pnl-kkt}
+\end{figure}
+
+\section{Un esempio: le support vector machine}\label{sec:svm}
+Un'applicazione delle condizioni KKT nel machine learning sono le \textbf{support vector machine} (SVM), usate per la classificazione binaria. Sono dati $n$ punti $x_1, \dots, x_n$ con le etichette $y_i \in \{-1, 1\}$, che indicano la classe di ogni punto, e supponiamo che le due classi si possano separare con un iperpiano $w^T x + b = 0$. Tra tutti gli iperpiani separatori si cerca quello con il \textbf{margine} $m$ più grande, ovvero quello più lontano dai punti delle due classi.
+
+Se si impone che ogni punto soddisfi $y_i (w^T x_i + b) \ge 1$, i punti più vicini all'iperpiano si trovano sugli iperpiani $w^T x + b = \pm 1$, e il margine, ovvero la distanza tra questi due iperpiani, vale $m = \frac{2}{\|w\|}$. Massimizzare $m$ equivale quindi a minimizzare $\|w\|$, o in modo più comodo $\frac12 \|w\|^2$. Si deve risolvere il problema quadratico:
+\[
+\min\, \tfrac12 \|w\|^2, \quad y_i (w^T x_i + b) \ge 1, \quad \forall i
+\]
+dove le variabili sono $(w, b)$.
+
+Il problema è convesso, quindi l'ottimo globale coincide con l'insieme delle soluzioni del sistema KKT. Scrivendo i vincoli nella forma $-y_i (w^T x_i + b) + 1 \le 0$, con i moltiplicatori $\lambda_i \ge 0$, il sistema è:
+\[
+\begin{aligned}
+&\nabla_{(w, b)} \left( \tfrac12 \|w\|^2 \right) + \sum_{i=1}^{n} \lambda_i \nabla_{(w, b)} \left( -y_i (w^T x_i + b) + 1 \right) = 0 \\
+&\lambda_i \left( -y_i (w^T x_i + b) + 1 \right) = 0, \quad \forall i \\
+&-y_i (w^T x_i + b) + 1 \le 0, \quad \forall i \\
+&\lambda_i \ge 0, \quad \forall i.
+\end{aligned}
+\]
+Le due componenti dell'equazione di stazionarietà, rispetto a $w$ e rispetto a $b$, danno la soluzione:
+\[
+w = \sum_{i} \lambda_i y_i x_i, \qquad \sum_{i} \lambda_i y_i = 0.
+\]
+Per la complementarietà, $\lambda_i > 0$ solo se il vincolo è attivo, ovvero se $y_i (w^T x_i + b) = 1$ e il punto $x_i$ si trova sul bordo del margine. Questi punti si dicono \textbf{vettori di supporto} (support vector), e sono gli unici che contribuiscono a $w$.
+
+\paragraph{Esempio.}
+Consideriamo due soli punti, $x_1 = (1, 1)$ con $y_1 = 1$ e $x_2 = (-1, -1)$ con $y_2 = -1$. La condizione $\lambda_1 y_1 + \lambda_2 y_2 = 0$ dà $\lambda_1 = \lambda_2 = \lambda$, quindi:
+\[
+w = \lambda (1, 1) - \lambda (-1, -1) = 2\lambda\, (1, 1).
+\]
+
+Deve essere $\lambda > 0$, perché con $w = 0$ i vincoli non sono soddisfatti, quindi entrambi i vincoli sono attivi: $w^T x_1 + b = 4\lambda + b = 1$ e $-(w^T x_2 + b) = 4\lambda - b = 1$. Si ottiene $b = 0$ e $\lambda = \frac14$, quindi $w = (\frac12, \frac12)$. L'iperpiano separatore è la retta $x_1 + x_2 = 0$, asse del segmento tra i due punti, e il margine vale $m = \frac{2}{\|w\|} = 2\sqrt2$, ovvero proprio la distanza tra i due punti (figura~\ref{fig:pnl-svm}).
+
+Se si aggiungono altri punti lontani dal margine, come quelli in grigio nella figura, la soluzione non cambia: i loro vincoli sono inattivi, quindi i loro moltiplicatori sono nulli e non contribuiscono a $w$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.95, >=Stealth]
+  % fascia del margine
+  \fill[Accent!10] (-2.2,0.2) -- (0.2,-2.2) -- (2.2,-0.2) -- (-0.2,2.2) -- cycle;
+  % assi
+  \draw[->] (-2.6,0) -- (2.8,0) node[right] {$x_1$};
+  \draw[->] (0,-2.6) -- (0,2.8) node[above] {$x_2$};
+  % iperpiano separatore e bordi del margine
+  \draw[Accent, very thick] (-2.3,2.3) -- (2.3,-2.3);
+  \node[Accent, font=\small, anchor=north east] at (-1.6,1.55) {$x_1 + x_2 = 0$};
+  \draw[Accent, dashed] (-0.3,2.3) -- (2.3,-0.3);
+  \draw[Accent, dashed] (-2.3,0.3) -- (0.3,-2.3);
+  % margine
+  \draw[<->, TextGray, thick] (-0.4,-1.6) -- (1.6,0.4);
+  \node[TextGray, font=\scriptsize, anchor=west] at (1.15,-0.5) {$m = 2\sqrt2$};
+  % altri punti, con vincoli inattivi
+  \foreach \p in {(2,1.5),(1.5,2.5),(2.4,0.6)} \draw[RuleGray!90!black, fill=red!25] \p circle[radius=2.2pt];
+  \foreach \p in {(-2.2,-1.6),(-1.2,-2.4),(-2.6,-0.4)} \node[draw=RuleGray!90!black, fill=blue!25, inner sep=0pt, minimum size=4.4pt] at \p {};
+  % vettori di supporto
+  \fill[red!70!black] (1,1) circle[radius=2.6pt];
+  \node[red!70!black, font=\small, anchor=west] at (1.1,1.0) {$x_1$, $y_1 = 1$};
+  \fill[blue!65!black] (-1.08,-1.08) rectangle (-0.92,-0.92);
+  \node[blue!65!black, font=\small, anchor=east] at (-1.12,-0.95) {$x_2$, $y_2 = -1$};
+\end{tikzpicture}
+\caption{L'esempio della sezione~\ref{sec:svm}. I vettori di supporto $x_1 = (1, 1)$ e $x_2 = (-1, -1)$ si trovano sui bordi del margine, ovvero sulle rette tratteggiate $w^T x + b = \pm 1$, e l'iperpiano separatore $x_1 + x_2 = 0$ sta a metà tra di essi. I punti più chiari hanno vincoli inattivi, e non influenzano la soluzione.}
+\label{fig:pnl-svm}
+\end{figure}
+
+\section{Algoritmi per problemi vincolati}\label{sec:pnl-algoritmi-vincolati}
+Consideriamo il problema:
+\[
+\min f(x), \quad h(x) = 0, \quad g(x) \le 0, \quad x \in S \subseteq \mathbb{R}^n.
+\]
+I metodi risolutivi si dividono in due categorie. La prima comprende i metodi basati sulla trasformazione del problema vincolato in un problema non vincolato, o in una successione di problemi non vincolati. La seconda comprende i metodi basati sulla trasformazione del problema vincolato in una successione di problemi di programmazione quadratica, di cui non ci occupiamo. Della prima categoria vediamo le funzioni di penalità e le funzioni barriera, usando come esempio il problema:
+\[
+\min\, x^2, \quad g(x) = 1 - x \le 0
+\]
+che ha soluzione $x^* = 1$. Le condizioni KKT danno $2x^* - \mu = 0$, quindi il moltiplicatore del vincolo vale $\mu = 2$.
+
+\subsection{Funzioni di penalità}
+Il metodo delle \textbf{funzioni di penalità} trasforma un problema vincolato in un problema non vincolato, o in una successione di problemi non vincolati. I vincoli sono inseriti nella funzione obiettivo mediante un \textbf{parametro di penalità}, che penalizza la loro violazione. A seconda della funzione di penalità scelta si hanno funzioni di penalità esterne o interne.
+
+\paragraph{Penalità sequenziali esterne.}
+Si considera una successione monotona divergente $\{c_i\}$, con $c_i > 0$ e $c_{i+1} > c_i$ per ogni $i$, e per ogni $i$ si risolve il problema non vincolato:
+\[
+\min_{x \in \mathbb{R}^n} \left( f(x) + c_i P(x) \right)
+\]
+dove la \textbf{funzione di penalità} $P(x)$ vale zero se $x$ è ammissibile ed è positiva altrimenti. In genere si sceglie:
+\[
+P(x) = \sum_{i=1}^{m} \max\{0, g_i(x)\}^2 + \sum_{j=1}^{p} h_j(x)^2
+\]
+e con questa scelta le funzioni di penalità sono differenziabili. Si risolve quindi una successione di problemi non vincolati con un metodo di discesa, come quelli della sezione~\ref{sec:pnl-algoritmi}.
+
+La funzione di penalizzazione si dice \textbf{esterna} perché la successione dei minimi $x_i$ tende al punto di minimo dall'esterno della regione ammissibile. Le funzioni di penalità sequenziali esterne sono facili da implementare, ma non sono esatte: i punti stazionari del problema penalizzato non coincidono con i punti KKT del problema iniziale. Sotto opportune ipotesi l'algoritmo converge al minimo del problema originario quando $c_i$ tende all'infinito.
+
+\paragraph{Esempio.}
+Nel nostro esempio la funzione penalizzata è $x^2 + c \max\{0, 1 - x\}^2$. Per $x \ge 1$ vale $x^2$, che è crescente. Per $x < 1$ vale $x^2 + c(1 - x)^2$, e annullando la derivata $2x - 2c(1 - x)$ si ottiene il minimo:
+\[
+x_c = \frac{c}{1 + c}.
+\]
+Con $c = 1$, $10$ e $100$ si ottengono $x_c = \frac12$, $\frac{10}{11} \approx 0.909$ e $\frac{100}{101} \approx 0.990$: i punti sono tutti fuori dalla regione ammissibile, e si avvicinano a $x^* = 1$ da sinistra man mano che $c$ cresce, senza raggiungerlo mai (figura~\ref{fig:pnl-penalita}).
+
+\paragraph{Penalità esatte non differenziabili.}
+Il metodo di penalità con funzioni non differenziabili considera per ogni $i$ lo stesso problema non vincolato, $\min_{x \in \mathbb{R}^n} \left( f(x) + c_i P(x) \right)$, ma con una funzione di penalità non differenziabile. In genere si pone:
+\[
+P(x) = \sum_{i=1}^{m} \max\{0, g_i(x)\} + \sum_{j=1}^{p} |h_j(x)|.
+\]
+Queste funzioni sono sempre esterne, ma sono \textbf{esatte}. Infatti, sotto ipotesi opportune, i punti di minimo di $f(x)$ e di $f(x) + c_i P(x)$ coincidono, per $c_i$ sufficientemente grande. Inoltre i punti che soddisfano le condizioni KKT del problema originario sono punti stazionari per la funzione $f(x) + c_i P(x)$.
+
+\paragraph{Esempio.}
+Nel nostro esempio la funzione penalizzata è $x^2 + c \max\{0, 1 - x\}$. Per $x \ge 1$ vale ancora $x^2$, crescente. Per $x < 1$ vale $x^2 + c(1 - x)$, con derivata $2x - c$. Se $c \ge 2$ la derivata è negativa per ogni $x < 1$, quindi la funzione decresce fino a $x = 1$, e il minimo è esattamente $x^* = 1$. Se $c < 2$ il minimo è invece in $x = \frac{c}{2} < 1$. Basta quindi un valore finito di $c$, e la soglia $c = 2$ coincide proprio con il moltiplicatore $\mu$ del vincolo.
+
+\subsection{Funzioni barriera}
+Le \textbf{funzioni barriera} vengono utilizzate per trasformare un problema vincolato in un problema non vincolato, oppure in una successione di problemi non vincolati. Hanno lo scopo di impedire che la soluzione del problema non vincolato si trovi al di fuori della regione ammissibile. Per questo si applicano a problemi con interno della regione ammissibile non vuoto, ovvero del tipo:
+\[
+\min f(x), \quad g_i(x) \le 0, \quad i = 1, \dots, m, \quad x \in S \subseteq \mathbb{R}^n
+\]
+con $\{x \in S : g_i(x) < 0,\ i = 1, \dots, m\} \neq \emptyset$.
+
+Le funzioni barriera più utilizzate sono la barriera inversa $B_1(x)$ e la barriera logaritmica $B_2(x)$:
+\[
+B_1(x) = -\sum_{i=1}^{m} \frac{1}{g_i(x)}, \qquad B_2(x) = -\sum_{i=1}^{m} \ln(-g_i(x)).
+\]
+
+Per ogni $i$ si risolve il problema:
+\[
+\min \left( f(x) + \frac{1}{c_i} B(x) \right)
+\]
+con $x$ interno alla regione ammissibile e $\{c_i\}$ successione monotona divergente, con $c_i > 0$ e $c_{i+1} > c_i$ per ogni $i$. La funzione $B(x)$ è continua nell'interno della regione ammissibile e tende a $+\infty$ quando $x$ si avvicina alla frontiera, quindi fa da barriera. A differenza delle penalità, la successione dei minimi tende al punto di minimo \textbf{dall'interno}.
+
+\paragraph{Esempio.}
+Con la barriera logaritmica, nel nostro esempio si ha $B(x) = -\ln(x - 1)$, definita per $x > 1$. Annullando la derivata di $x^2 - \frac1c \ln(x - 1)$ si ottiene $2x(x - 1) = \frac1c$, ovvero:
+\[
+x_c = \frac{1 + \sqrt{1 + 2/c}}{2}.
+\]
+Con $c = 1$, $10$ e $100$ si ottengono $x_c \approx 1.366$, $1.048$ e $1.005$: i punti sono tutti ammissibili, e si avvicinano a $x^* = 1$ da destra (figura~\ref{fig:pnl-penalita}).
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[xscale=2.6, yscale=1.0, >=Stealth,
+  punto/.style={circle, fill, inner sep=0pt, minimum size=4pt}]
+  \fill[Accent!12] (1,0) rectangle (1.7,3.2);
+  \draw[->] (-0.1,0) -- (1.8,0) node[right] {$x$};
+  \draw[->] (0,-0.1) -- (0,3.3) node[above] {$y$};
+  \foreach \t in {0.5,1,1.5} \draw (\t,0.05) -- (\t,-0.05) node[below, font=\scriptsize] {$\t$};
+  \draw[TextGray, dashed, domain=0:1.7, samples=40] plot (\x, {\x*\x});
+  \draw[orange!85!black, thick, domain=0:1.7, samples=80] plot (\x, {\x*\x + 1*(max(0,1-\x))^2});
+  \draw[red!70!black, thick, domain=0.46:1.7, samples=80] plot (\x, {\x*\x + 10*(max(0,1-\x))^2});
+  \node[punto, orange!85!black] at (0.5,0.5) {};
+  \node[punto, red!70!black] at (0.909,0.909) {};
+  \node[orange!85!black, font=\scriptsize, anchor=south west] at (0.1,0.86) {$c = 1$};
+  \node[red!70!black, font=\scriptsize, anchor=west] at (0.58,2.7) {$c = 10$};
+  \node[Accent, font=\scriptsize] at (1.35,2.9) {$x \ge 1$};
+\end{tikzpicture}
+\end{minipage}%
+\hfill
+\begin{minipage}[b]{0.48\textwidth}
+\centering
+\begin{tikzpicture}[xscale=2.6, yscale=1.0, >=Stealth,
+  punto/.style={circle, fill, inner sep=0pt, minimum size=4pt}]
+  \fill[Accent!12] (1,0) rectangle (1.7,4.6);
+  \draw[->] (-0.1,0) -- (1.8,0) node[right] {$x$};
+  \draw[->] (0,-0.1) -- (0,4.7) node[above] {$y$};
+  \foreach \t in {0.5,1,1.5} \draw (\t,0.05) -- (\t,-0.05) node[below, font=\scriptsize] {$\t$};
+  \draw[TextGray, dashed, domain=0:1.7, samples=40] plot (\x, {\x*\x});
+  \begin{scope}
+    \clip (1,0) rectangle (1.75,4.6);
+    \draw[orange!85!black, thick, domain=1.04:1.7, samples=80] plot (\x, {\x*\x - ln(\x-1)});
+    \draw[red!70!black, thick, domain=1.0001:1.7, samples=120] plot (\x, {\x*\x - 0.1*ln(\x-1)});
+  \end{scope}
+  \node[punto, orange!85!black] at (1.366,2.871) {};
+  \node[punto, red!70!black] at (1.0477,1.402) {};
+  \node[orange!85!black, font=\scriptsize, anchor=south] at (1.5,3.15) {$c = 1$};
+  \node[red!70!black, font=\scriptsize, anchor=west] at (1.2,1.15) {$c = 10$};
+  \node[Accent, font=\scriptsize] at (1.35,0.35) {$x \ge 1$};
+\end{tikzpicture}
+\end{minipage}
+\caption{Penalità e barriera per il problema $\min x^2$ con $x \ge 1$, la cui regione ammissibile è la zona colorata. A sinistra la penalità esterna $x^2 + c\max\{0, 1 - x\}^2$: i minimi per $c = 1$ e $c = 10$ sono fuori dalla regione ammissibile, a sinistra di $x^* = 1$. A destra la barriera logaritmica $x^2 - \frac1c \ln(x - 1)$: i minimi sono interni alla regione e si avvicinano a $x^* = 1$ da destra. La parabola tratteggiata è la funzione obiettivo $x^2$.}
+\label{fig:pnl-penalita}
+\end{figure}
+
+\section*{Riferimenti}
+Il materiale visto in questo capitolo comprende:
+\begin{itemize}
+    \item Materiale visto a lezione (4 dicembre 2026).
+    \item Dispensa del corso \emph{Programmazione non lineare}, parti I e II (ottimizzazione non vincolata e vincolata: condizioni di ottimalità e metodi).
+\end{itemize}
